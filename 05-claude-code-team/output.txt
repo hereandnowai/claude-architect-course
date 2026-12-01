@@ -1,0 +1,686 @@
+Real output: Claude Certified Architect course, episode 5 of 10 (Claude Code for a team). Recorded 28 Nov 2026 on macOS,
+Claude Code 2.1.332 signed in with a Claude Max plan (no API key), model claude-opus-5-5 (plan default), uv 0.11.12, Python 3.12.12.
+Folder: ~/Desktop/claude-architect-course (a copy of episode 4's final code). claude runs used --strict-mcp-config --mcp-config .mcp.json
+(only Maple's server; our own account connectors are private). Tool calls are shown one per line, shortened (…), from --output-format stream-json.
+
+====================================================================================================
+Step 2. Check it still runs:  export MAPLE_API_KEY=maple-demo-key; uv run mcp_check.py
+====================================================================================================
+Tools: ['get_order', 'get_shipment', 'find_customer', 'issue_refund', 'hand_to_human']
+
+get_order {'order_id': 'A1001'}
+  isError: False
+  text: {"order_id": "A1001", "customer": "Emma", "items": ["Trail tent for two"], "price": 249.0, "status": "shipped", "arrives": "Friday", "tracking": "PP-4821"}
+
+get_shipment {'tracking_number': 'PP-4821'}
+  isError: False
+  text: {"tracking_number": "PP-4821", "carrier": "ParcelPost", "where": "Local depot", "arrives": "Friday"}
+
+get_order {'order_id': 'PP-4821'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "PP-4821 is not an order number. Order numbers look like A1001. Tracking numbers like PP-4821 go to get_shipment."}
+
+get_order {'order_id': 'A1099'}
+  isError: False
+  text: {"order_id": "A1099", "found": false}
+
+get_shipment {'tracking_number': 'PP-5150'}
+  isError: True
+  text: {"errorCategory": "transient", "isRetryable": true, "message": "The carrier's tracking system timed out. Please try again."}
+
+get_shipment {'tracking_number': 'PP-5150'}
+  isError: False
+  text: {"tracking_number": "PP-5150", "carrier": "ParcelPost", "where": "On the delivery van", "arrives": "Monday"}
+
+issue_refund {'order_id': 'A1003', 'amount': 120, 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "business", "isRetryable": false, "message": "A refund can't be more than the order's price ($89.00). Tell the customer we can refund up to $89.00."}
+
+Resources: ['maple://policies']
+maple://policies/refunds: Items that arrive damaged get a full refund or a replacement. Ask for a photo.
+maple://policies/returns: Unused items can be returned within 45 days of delivery.
+maple://policies/shipping: Standard shipping takes 3 to 5 working days.
+maple://policies/warranty: Tents: 2 years on poles and seams.
+
+====================================================================================================
+Step 3. A first commit:  git status · git add . · git commit -m "Maple's support agent: episodes 1 to 4"
+====================================================================================================
+On branch main
+
+No commits yet
+
+Untracked files:
+…
+[main (root-commit) 796ed20] Maple's support agent: episodes 1 to 4
+ 28 files changed, 1770 insertions(+)
+
+====================================================================================================
+Step 4. The team's CLAUDE.md (14 lines, no imports yet):  claude -p "I'm new on the team. How do I test Maple's MCP server without AI, and how do we write money? Two short lines." --tools ""
+====================================================================================================
+- **Test the MCP server without AI:** run `export MAPLE_API_KEY=maple-demo-key`, then `uv run mcp_check.py`.
+- **Writing money:** use a dollar sign and two decimals, like `$89.00`.
+
+====================================================================================================
+Step 5. CLAUDE.local.md (Sophia's own) + .gitignore:  git status --short · git add . · git commit
+====================================================================================================
+ M .gitignore
+?? CLAUDE.md
+[main d5fe1b5] Team instructions for Claude Code: CLAUDE.md
+ 2 files changed, 19 insertions(+)
+ create mode 100644 CLAUDE.md
+
+$ git clone claude-architect-course ethan-claude-architect-course   (Ethan's copy)
+$ ls -A ethan-claude-architect-course
+.claude  .git  .gitignore  .mcp.json  .python-version  CLAUDE.md  README.md  agent_hooks.py  agent_mcp.py  agent_sdk.py  extra_tools.py  guards.py  lazy_tools.py  loop_by_hand.py  main.py  maple_data.py  maple_server.py  maple_tools.py  mcp_check.py  policies  policy_helper.py  prompt_rule_test.py  pyproject.toml  refund_guard.py  tool_choice_demo.py  tool_test.py  uv.lock
+
+--- /memory in Sophia's folder (interactive Claude Code; no prompt sent) ---
+ ▐▛███▛█   Claude Code v2.1.332
+▝▜██████▀  Opus 5.5 with high effort · Claude Max
+ ▝▝   ▝▝   ~/Desktop/claude-architect-course
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Memory
+  ❯ Auto-memory  on
+  ❯ Project instructions   Checked in at ./CLAUDE.md
+    CLAUDE.local.md
+    User instructions      Saved in ~/.claude/CLAUDE.md
+    Open auto-memory folder
+  Learn more: https://code.claude.com/docs/en/memory
+  ↑/↓ to navigate · Enter to select · Esc to close
+
+--- /memory in Ethan's clone ---
+ ▐▛███▛█   Claude Code v2.1.332
+▝▜██████▀  Opus 5.5 with high effort · Claude Max
+ ▝▝   ▝▝   ~/Desktop/ethan-claude-architect-course
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Memory
+  ❯ Auto-memory  on
+  ❯ Project instructions   Checked in at ./CLAUDE.md
+    User instructions      Saved in ~/.claude/CLAUDE.md
+    Open auto-memory folder
+  Learn more: https://code.claude.com/docs/en/memory
+  ↑/↓ to navigate · Enter to select · Esc to close
+
+====================================================================================================
+Step 6. @import the refund and return policies (CLAUDE.md lines 16-18):  claude -p "A customer asks: how many days do I have to return unused items, and how fast does a refund reach my card? Answer in two short lines." --tools ""
+====================================================================================================
+- **Returns:** You have 45 days from delivery to return unused items. Sale items have 30 days and get store credit only.
+- **Refunds:** The money goes back to your original card within 5 working days.
+
+$ git commit -m "Import Maple's refund and return policies into CLAUDE.md"   → 63a6547
+
+====================================================================================================
+Step 7. What loaded:  /memory and /context all (interactive)
+====================================================================================================
+
+--- /memory (interactive Claude Code; no prompt sent) ---
+  Memory
+  ❯ Auto-memory  on
+  ❯ Project instructions    Checked in at ./CLAUDE.md
+    L policies/refunds.md   @-imported
+    L policies/returns.md   @-imported
+    CLAUDE.local.md
+    User instructions       Saved in ~/.claude/CLAUDE.md
+    Open auto-memory folder
+  Learn more: https://code.claude.com/docs/en/memory
+
+--- /context all (interactive; only the Memory files lines) ---
+⛁ Memory files: 544 (0.1%)
+…
+Memory files · /memory
+     ├ CLAUDE.md: 304 tokens
+     ├ policies/refunds.md: 79 tokens
+     ├ policies/returns.md: 99 tokens
+     └ CLAUDE.local.md: 62 tokens
+(the rest of /context lists our own account's skills and tools: private, not shown)
+
+====================================================================================================
+Step 9. Personal logger (.claude/settings.local.json, InstructionsLoaded) + a rule that loads by path:
+  claude -p "Write guard_check.py: a test for refund_guard.py that needs no AI. Send it a 420 dollar refund and an 89 dollar refund, the way Claude Code would. Look at mcp_check.py first, for our style." --permission-mode acceptEdits --allowedTools "Read Write Glob Grep"
+====================================================================================================
+INIT model claude-opus-5-5 mode acceptEdits mcp [{'name': 'maple', 'status': 'connected', 'source': 'dynamic'}]
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/mcp_check.py"}
+TOOL: Glob {"pattern": ".claude/**/*"}
+RESULT: 1	"""A tiny MCP client: it starts Maple's server, lists its tools and calls a few. No model, no AI: just the protocol.""" | 2	import os | 3	 | 4	import anyio | 5	from mcp import Client, StdioServerParameters | 
+RESULT: .claude/settings.json | .claude/rules/policies.md | .claude/rules/testing.md | .claude/hooks/log_instructions.py | .claude/settings.local.json | .claude/instructions.log
+TOOL: Glob {"pattern": "**/refund_guard.py"}
+RESULT: refund_guard.py
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/.claude/settings.json"}
+RESULT: 1	{ | 2	  "hooks": { | 3	    "PreToolUse": [ | 4	      { | 5	        "matcher": "mcp__maple__issue_refund", | 6	        "hooks": [ | 7	          { "type": "command", "command": "uv run \"$CLAUDE_PROJECT_DIR\"/ref
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/refund_guard.py"}
+RESULT: 1	"""The refund rule as a Claude Code hook. Claude Code sends the tool call as JSON on stdin; we answer on stdout.""" | 2	import json | 3	import sys | 4	 | 5	from guards import REFUND_LIMIT  # one rule, one n
+TOOL: Grep {"pattern": "REFUND_LIMIT", "path": "~/Desktop/claude-architect-course/guards.py", "output_mode": "content"}
+RESULT: 5:REFUND_LIMIT = 150.00  # Maple's rule: a bigger refund needs a human | 26:    if amount > REFUND_LIMIT: | 27:        print(f"Hook refund_limit: DENIED ${amount:.2f} (the limit is ${REFUND_LIMIT:.0f})") | 
+TOOL: Write {"file_path": "~/Desktop/claude-architect-course/guard_check.py", "content": "\"\"\"A tiny test for refund_guard.py: we play Claude Code and send it refund calls on stdin. No model, no AI: just the hook.\"\"\"\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nHERE = 
+RESULT: File created successfully at: ~/Desktop/claude-architect-course/guard_check.py (file state is current in your context — no need to Read it back)
+TEXT: Wrote `guard_check.py`; now running it to verify.
+TOOL: Bash {"command": "uv run guard_check.py; echo \"exit=$?\"", "description": "Run the new refund guard check"}
+RESULT: This Bash command contains multiple operations. The following parts require approval: uv run guard_check.py, echo "exit=$?"
+TOOL: Bash {"command": "uv run guard_check.py", "description": "Run the new refund guard check"}
+RESULT: This command requires approval
+TEXT: I wrote `guard_check.py`, but I haven't run it. The command needs your approval, and that wasn't given.
+
+- **What it does:** it acts as Claude Code. It starts `refund_guard.py` the same way `.claude/settings.json` does (`uv run`) and passes it the JSON a `PreToolUse` hook gets for `mcp__maple__issue_refund`.
+- **The two checks:**
+  - $420.00 on order A1002 should be denied with `permissionDecision: "deny"`.
+  - $89.00 on order A1001 should be allowed, which means the hook prints nothing.
+- **Style:** it copies `mcp_check.py` (a short docstring and a `CHECKS` list) and follows `.claude/rules/testing.md`: no AI, one PASS/FAIL line per check, and exit code 1 if any check fails.
+- **To run it:** `uv run guard_check.py`. It doesn't need `MAPLE_API_KEY`.
+- **Something I noticed:** the deny message in `refund_guard.py:13` says "$150" instead of "$150.00", which breaks the two-decimals rule. `guards.py:27-28` does the same. I left both alone.
+END: success turns 10 ms 48521 denials [{'tool_name': 'Bash', 'tool_use_id': 'toolu_01B3ARhQPdNcr1ZG6gRAM1jY', 'tool_input': {'command': 'uv run guard_check.py; echo "exit=$?"', 'description': 'Run the new refund guard check'}}, {'tool_name': 'Bash', 'tool_use_id': 'toolu_01Sra4QST6KVd7YUvSnLUPTG', 'tool_input': {'command': 'uv run guard_check.py', 'description': 'Run the new refund guard check'}}]
+
+$ cat .claude/instructions.log
+session_start: CLAUDE.md
+include: policies/refunds.md
+include: policies/returns.md
+session_start: CLAUDE.local.md
+path_glob_match: .claude/rules/testing.md  <- mcp_check.py
+
+$ uv run guard_check.py
+PASS  $420.00 refund on A1002 is denied
+PASS  $89.00 refund on A1001 is allowed
+
+====================================================================================================
+Step 10. A team command:  claude -p "/check-all" --permission-mode default
+====================================================================================================
+INIT model claude-opus-5-5 mode default mcp [{'name': 'maple', 'status': 'connected', 'source': 'dynamic'}]
+TOOL: Bash {"command": "uv run mcp_check.py", "description": "Run the MCP server check"}
+TOOL: Bash {"command": "uv run guard_check.py", "description": "Run the guard hooks check"}
+RESULT: Tools: ['get_order', 'get_shipment', 'find_customer', 'issue_refund', 'hand_to_human'] |  | get_order {'order_id': 'A1001'} |   isError: False |   text: {"order_id": "A1001", "customer": "Emma", "items": ["Tr
+RESULT: PASS  $420.00 refund on A1002 is denied | PASS  $89.00 refund on A1001 is allowed
+TEXT: - PASS: `mcp_check.py`. All 5 tools and the policies resource responded. The error results are the ones the script checks for on purpose: wrong ID type, carrier timeout then retry, refund over the order price.
+- PASS: `guard_check.py`. The $420.00 refund on A1002 was denied and the $89.00 refund on A1001 was allowed.
+END: success turns 3 ms 12767 denials []
+
+====================================================================================================
+Step 11. A skill in its own sub-agent:  claude -p "/policy-audit refunds" --permission-mode default   ([sub] = inside the forked Explore sub-agent)
+====================================================================================================
+INIT model claude-opus-5-5 mode default mcp [{'name': 'maple', 'status': 'connected', 'source': 'dynamic'}]
+  [sub] TOOL: Bash {"command": "cd ~/Desktop/claude-architect-course; cat policies/refunds.md; ls; find . -name \"*.py\" -not -path \"*/node_modules/*\" -not -path \"*/.venv/*\" | head -50", "description": "Read refunds policy and list Python files"}
+  [sub] RESULT: # Refunds |  | - Items that arrive damaged get a full refund or a replacement. Ask for a photo. | - A refund is never more than the price of the order. | - Refunds go back to the original payment method withi
+  [sub] TOOL: Bash {"command": "cd ~/Desktop/claude-architect-course; grep -nEi \"refund|limit|max|photo|damag|replace|working day|5 days|price|total|amount|[0-9]{2,}\" *.py .claude/hooks/*.py | grep -vi \"^maple_data.py.*\\\"(name|email)\" | head -150", "description": "Search Python code for refund-related 
+  [sub] RESULT: agent_hooks.py:9:from guards import clean_shipment, refund_limit, remember_customer, verified_first | agent_hooks.py:14:REFUND = "mcp__maple__issue_refund" | agent_hooks.py:25:"Can you match a competitor'
+  [sub] TOOL: Bash {"command": "cd ~/Desktop/claude-architect-course; ls policies; cat -n guards.py refund_guard.py; sed -n 20,60p maple_data.py; sed -n 50,58p maple_tools.py; grep -rniE \"photo|working day|replacement|original payment|150\" --include=*.py . ; grep -niE \"refund|150|photo\" CLAUDE.md agent_h
+  [sub] RESULT: Exit code 1 | refunds.md | returns.md | shipping.md | warranty.md |      1	"""Rules the agent can't break. Hooks are our own code: the Agent SDK runs them before and after Claude's tool calls.""" |      2	import 
+  [sub] TOOL: Bash {"command": "cd ~/Desktop/claude-architect-course; grep -nA12 \"def issue_refund\" maple_data.py; grep -rniE \"photo|working day|replacement|original payment|150\" *.py; grep -n \"SYSTEM_PROMPT\\|refund\" main.py | head; cat .claude/settings.json 2>/dev/null | head -30", "description": "Ch
+  [sub] RESULT: This Bash command contains multiple operations. The following part requires approval: cd ~/Desktop/claude-architect-course; grep -nA12 "def issue_refund" maple_data.py; grep -rniE "photo|wor
+  [sub] TOOL: Bash {"command": "grep -rniE \"def issue_refund|photo|working day|replacement|original payment|150|SYSTEM_PROMPT *=\" ~/Desktop/claude-architect-course --include=\"*.py\"", "description": "Search for remaining policy terms in Python files"}
+  [sub] RESULT: ~/Desktop/claude-architect-course/policy_helper.py:14:    system_prompt=("You help Maple & Co.'s staff with the shop's policy files in this folder. " | ~/Desktop/claude-architect-cou
+  [sub] TOOL: Read {"file_path": "~/Desktop/claude-architect-course/maple_data.py", "offset": 60, "limit": 30}
+  [sub] RESULT: 60	 | 61	def issue_refund(order_id: str, amount: float, reason: str) -> dict: | 62	    """Record a refund. Never more than the order cost.""" | 63	    order = ORDERS.get(order_id.strip().upper()) | 64	    if 
+  [sub] TOOL: Read {"file_path": "~/Desktop/claude-architect-course/agent_hooks.py", "offset": 14, "limit": 16}
+  [sub] RESULT: 14	REFUND = "mcp__maple__issue_refund" | 15	ESCALATE = """ | 16	When to hand the chat to a human (call hand_to_human): | 17	1. The customer asks for a human. Do it at once. Don't look things up first. | 18	2.
+TEXT: I found 7 rules. Two of them (photo for damaged items, 5 working days) aren't enforced in code, and the $150 limit is enforced in code but missing from the policy.
+
+| Rule | Where in the code (file:line) | Match? |
+|---|---|---|
+| Damaged items get a full refund or a replacement | No replacement tool or damage check. `issue_refund` only takes a free-text `reason` (maple_server.py:61, maple_data.py:61) | NO |
+| Ask for a photo of the damage | Nowhere in the code or prompts | NO |
+| A refund is never more than the order's price | maple_server.py:67-69, maple_data.py:66-67, tool description at maple_tools.py:55 | yes |
+| Refund goes back to the original payment method | Not modelled. maple_data.py:68-69 only records the refund | NO |
+| Refund paid within 5 working days | Nowhere in the code | NO |
+| Refunds over $150 need a human (`REFUND_LIMIT = 150.00`) | guards.py:5 and 26-29, refund_guard.py:5 and 9-14, prompt_rule_test.py:10 and 32 | not in policy |
+| Refunds only for the verified customer's own orders | guards.py:42-48 (`verified_first`). Only the Agent SDK hook (agent_hooks.py:34) checks this; the Claude Code hook refund_guard.py does not | not in policy |
+| Hand-over tickets answered within 1 working day | maple_server.py:86 | not in policy |
+
+Most important fix: add the $150 human-approval limit (and the verified-customer rule) to policies/refunds.md. They block refunds today but customers and staff can't see them. Then make the agent ask for a photo before refunding a damaged item.
+END: success turns 0 ms 33406 denials [{'tool_name': 'Bash', 'tool_use_id': 'toolu_014HLodyZvqMtJmze7N7EcR8', 'tool_input': {'command': 'cd ~/Desktop/claude-architect-course; grep -nA12 "def issue_refund" maple_data.py; grep -rniE "photo|working day|replacement|original payment|150" *.py; grep -n "SYSTEM_PROMPT\\|refund" main.py | head; cat .claude/settings.json 2>/dev/null | head -30', 'description': 'Check issue_refund impl and other rule mentions'}}]
+
+====================================================================================================
+Step 11 (fix):  claude -p "The policy audit found two rules our code enforces but policies/refunds.md doesn't say: refunds over 150 dollars need a person, and refunds are only for the verified customer's own orders. Add them to policies/refunds.md." --permission-mode acceptEdits
+====================================================================================================
+INIT model claude-opus-5-5 mode acceptEdits mcp [{'name': 'maple', 'status': 'connected', 'source': 'dynamic'}]
+TOOL: Bash {"command": "grep -rn -i \"150\\|verified\\|own\" guards.py maple_server.py 2>/dev/null | head -40", "description": "Check how the code enforces the two rules"}
+RESULT: maple_server.py:18:TRIES = {}  # how often each parcel was tracked: our pretend carrier times out on the first try for PP-5150 | maple_server.py:48:    if number == "PP-5150" and TRIES[number] == 1:  # 
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/guards.py", "limit": 35}
+RESULT: 1	"""Rules the agent can't break. Hooks are our own code: the Agent SDK runs them before and after Claude's tool calls.""" | 2	import json | 3	from datetime import datetime, timezone | 4	 | 5	REFUND_LIMIT = 1
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/policies/refunds.md", "old_string": "- Refunds go back to the original payment method within 5 working days.", "new_string": "- Refunds go back to the original payment method within 5 working days.\n- A refund over $150
+RESULT: The file ~/Desktop/claude-architect-course/policies/refunds.md has been updated successfully.
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/policies/refunds.md", "old_string": "- A refund over $150.00 needs a person: hand it to a team member.\n- Refunds are only for the verified customer's own orders.", "new_string": "- A refund over $150.00 is approved by 
+TOOL: Skill {"skill": "policy-audit", "args": "refunds"}
+RESULT: The file ~/Desktop/claude-architect-course/policies/refunds.md has been updated successfully.
+RESULT: Execute skill: policy-audit. The user can add the allow rule Skill(policy-audit) to .claude/settings.local.json to let it run without asking.
+TEXT: I added both rules to `policies/refunds.md`. The follow-up audit didn't run because it needs your permission.
+
+- **What I added:**
+  - "A refund over $150.00 is approved by a person on our team."
+  - "We only refund your own orders, after we confirm who you are."
+- **Matches the code:** `guards.py` blocks refunds over $150.00 (`refund_limit`). It also only allows refunds on orders that belong to a customer looked up in the same chat (`verified_first`).
+- **Wording:** your `.claude/rules/policies.md` asks for one rule per bullet in plain words a customer understands. So I didn't use the code's terms like "hand to human" or "verified customer". Money is written as $150.00, as CLAUDE.md asks.
+- **Not done:** that rule also says to run `/policy-audit refunds` after adding a limit. It asked for permission and stopped. Approve it, or add `Skill(policy-audit)` to `.claude/settings.local.json`, and I'll run it.
+- Nothing is committed yet.
+END: success turns 6 ms 65685 denials [{'tool_name': 'Skill', 'tool_use_id': 'toolu_01P3vyPJ7MnNdyASwKRvuz4L', 'tool_input': {'skill': 'policy-audit', 'args': 'refunds'}}]
+
+$ cat .claude/instructions.log   (this run)
+session_start: CLAUDE.md
+include: policies/returns.md
+session_start: CLAUDE.local.md
+include: policies/refunds.md
+path_glob_match: .claude/rules/policies.md  <- policies/refunds.md
+
+$ git diff policies/
+diff --git a/policies/refunds.md b/policies/refunds.md
+index ce775f2..79a7b2e 100644
+--- a/policies/refunds.md
++++ b/policies/refunds.md
+@@ -3,3 +3,5 @@
+ - Items that arrive damaged get a full refund or a replacement. Ask for a photo.
+ - A refund is never more than the price of the order.
+ - Refunds go back to the original payment method within 5 working days.
++- A refund over $150.00 is approved by a person on our team.
++- We only refund your own orders, after we confirm who you are.
+
+====================================================================================================
+Step 12. argument-hint and the / menu (interactive, no prompt sent)
+====================================================================================================
+Claude Code's fullscreen renderer didn't finish starting last time on this machine, so this launch is using th
+e classic renderer. It will try fullscreen again next launch; /tui classic keeps the classic renderer.
+ ▐▛███▛█   Claude Code v2.1.332
+▝▜██████▀  Opus 5.5 with high effort · Claude Max
+ ▝▝   ▝▝   ~/Desktop/claude-architect-course
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ /policy-audit  [policy name, like refunds]
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
+
+ ▐▛███▛█   Claude Code v2.1.332
+▝▜██████▀  Opus 5.5 with high effort · Claude Max
+ ▝▝   ▝▝   ~/Desktop/claude-architect-course
+  ❯ /check-all                              Run Maple's checks that need no AI, and report PASS or FAIL for
+                                            each one. (project)
+    /doctor                                 Health-check your setup and fix issues: installation, unused
+                                            extensions, duplicated or bloated memory files, slow hooks, upd…
+    /rewind                                 Restore earlier code, conversation, or both
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ /check-a
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
+
+(First try, with argument-hint: [policy name, like refunds] unquoted: YAML read it as a list and the menu showed "policy name,like refunds". Quoted, it shows as written.)
+
+$ git status --short
+ M policies/refunds.md
+?? .claude/commands/
+?? .claude/hooks/
+?? .claude/rules/
+?? .claude/skills/
+?? guard_check.py
+[main 541ba12] Team setup: path rules, /check-all, /policy-audit, guard_check.py; refunds policy matches the code
+ 7 files changed, 109 insertions(+)
+ create mode 100644 .claude/commands/check-all.md
+ create mode 100644 .claude/hooks/log_instructions.py
+ create mode 100644 .claude/rules/policies.md
+ create mode 100644 .claude/rules/testing.md
+ create mode 100644 .claude/skills/policy-audit/SKILL.md
+ create mode 100644 guard_check.py
+
+====================================================================================================
+Plan mode: press Shift+Tab (interactive, a scratch folder, no prompt sent): the status line after each press
+====================================================================================================
+  ⏸ manual mode on · ? for shortcuts
+  ⏵⏵ accept edits on (shift+tab to cycle)
+  ⏸ plan mode on (shift+tab to cycle)
+
+====================================================================================================
+Step 13. Just do it (one function, clear scope):  claude -p "Bug: issue_refund in maple_server.py accepts a refund of 0 dollars or less. Make it return a validation error for any amount that isn't more than 0." --permission-mode acceptEdits
+====================================================================================================
+INIT model claude-opus-5-5 mode acceptEdits mcp [{'name': 'maple', 'status': 'connected', 'source': 'dynamic'}]
+TOOL: Bash {"command": "grep -n \"def fail\\|def issue_refund\" -A40 maple_server.py | head -120; ls", "description": "Show fail and issue_refund in server"}
+RESULT: 26:def fail(category: str, retryable: bool, message: str) -> CallToolResult: | 27-    """A structured error: isError says the call failed; the category and isRetryable say what to do next.""" | 28-    err
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_server.py", "old_string": "    order = shop.get_order(order_id)\n    if \"error\" in order:\n        return fail(\"validation\", False, f\"There is no order {order_id}, so there is nothing to refund.\")", "new_str
+RESULT: The file ~/Desktop/claude-architect-course/maple_server.py has been updated successfully.
+TOOL: Bash {"command": "cat mcp_check.py", "description": "Read MCP check script"}
+RESULT: """A tiny MCP client: it starts Maple's server, lists its tools and calls a few. No model, no AI: just the protocol.""" | import os |  | import anyio | from mcp import Client, StdioServerParameters |  | SERVER = 
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/mcp_check.py", "old_string": "  # more than the price\n]", "new_string": "  # more than the price\n    (\"issue_refund\", {\"order_id\": \"A1003\", \"amount\": 0, \"reason\": \"arrived torn\"}),    # nothing to refund\n
+TOOL: Bash {"command": "MAPLE_API_KEY=maple-demo-key uv run mcp_check.py 2>&1 | tail -25", "description": "Run MCP check script"}
+RESULT: The file ~/Desktop/claude-architect-course/mcp_check.py has been updated successfully. (file state is current in your context — no need to Read it back)
+RESULT: This Bash command contains multiple operations. The following part requires approval: MAPLE_API_KEY=maple-demo-key uv run mcp_check.py 2>&1
+TOOL: Bash {"command": "MAPLE_API_KEY=maple-demo-key uv run mcp_check.py", "description": "Run MCP check script"}
+RESULT: This command requires approval
+TEXT: I made the fix, but I haven't run it yet. The check command needed your approval and didn't get it, so I stopped there.
+
+**The fix, in `maple_server.py`'s `issue_refund`:**
+- Any amount that isn't more than 0 is now rejected with `fail("validation", False, ...)`. That covers 0, negative amounts and NaN (not-a-number).
+- The error message says a refund must be more than $0.00, and tells the agent to ask the customer how much they expect back or check the order's price.
+- The check runs after the API-key check and before the order lookup, so a bad amount never reaches `shop`.
+
+**The test, in `mcp_check.py`:**
+- I added two `issue_refund` calls on A1003, one for $0.00 and one for −$5.00. Both should come back with `isError: True` and a validation error.
+
+**To verify:**
+- `export MAPLE_API_KEY=maple-demo-key`, then `uv run mcp_check.py`. I can run it if you approve the command.
+
+**Unrelated to this fix:**
+- `mcp_check.py` already broke `.claude/rules/testing.md`: it doesn't print PASS or FAIL lines and doesn't exit with code 1 when a check fails. I left that alone, but I can change it if you want.
+END: success turns 7 ms 40665 denials [{'tool_name': 'Bash', 'tool_use_id': 'toolu_01VoEUELTv3jkPugMQMSScKC', 'tool_input': {'command': 'MAPLE_API_KEY=maple-demo-key uv run mcp_check.py 2>&1 | tail -25', 'description': 'Run MCP check script'}}, {'tool_name': 'Bash', 'tool_use_id': 'toolu_0173uMNMCbTS3jBYQkHXePmy', 'tool_input': {'command': 'MAPLE_API_KEY=maple-demo-key uv run mcp_check.py', 'description': 'Run MCP check script'}}]
+
+$ git diff
+diff --git a/maple_server.py b/maple_server.py
+index 1ffbf23..afa3a35 100644
+--- a/maple_server.py
++++ b/maple_server.py
+@@ -61,6 +61,9 @@ def find_customer(email: str) -> CallToolResult:
+ def issue_refund(order_id: str, amount: float, reason: str) -> CallToolResult:
+     if not API_KEY or API_KEY.startswith("${"):  # missing, or not filled in
+         return fail("permission", False, "The refund system needs MAPLE_API_KEY. A human must fix the setup.")
++    if not amount > 0:  # also catches NaN
++        return fail("validation", False, f"A refund must be more than $0.00, and ${amount:.2f} is not. "
++                    "Ask the customer how much they expect back, or check the order's price with get_order.")
+     order = shop.get_order(order_id)
+     if "error" in order:
+         return fail("validation", False, f"There is no order {order_id}, so there is nothing to refund.")
+diff --git a/mcp_check.py b/mcp_check.py
+index 088772b..82ec764 100644
+--- a/mcp_check.py
++++ b/mcp_check.py
+@@ -15,6 +15,8 @@ CHECKS = [
+     ("get_shipment", {"tracking_number": "PP-5150"}),      # the carrier times out...
+     ("get_shipment", {"tracking_number": "PP-5150"}),      # ...so we try again
+     ("issue_refund", {"order_id": "A1003", "amount": 120, "reason": "arrived torn"}),  # more than the price
++    ("issue_refund", {"order_id": "A1003", "amount": 0, "reason": "arrived torn"}),    # nothing to refund
++    ("issue_refund", {"order_id": "A1003", "amount": -5, "reason": "arrived torn"}),   # a negative refund
+ ]
+
+$ uv run mcp_check.py   (end)
+issue_refund {'order_id': 'A1003', 'amount': 120, 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "business", "isRetryable": false, "message": "A refund can't be more than the order's price ($89.00). Tell the customer we can refund up to $89.00."}
+
+issue_refund {'order_id': 'A1003', 'amount': 0, 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "A refund must be more than $0.00, and $0.00 is not. Ask the customer how much they expect back, or check the order's price with get_order."}
+
+issue_refund {'order_id': 'A1003', 'amount': -5, 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "A refund must be more than $0.00, and $-5.00 is not. Ask the customer how much they expect back, or check the order's price with get_order."}
+
+Resources: ['maple://policies']
+maple://policies/refunds: Items that arrive damaged get a full refund or a replacement. Ask for a photo.
+maple://policies/returns: Unused items can be returned within 45 days of delivery.
+maple://policies/shipping: Standard shipping takes 3 to 5 working days.
+maple://policies/warranty: Tents: 2 years on poles and seams.
+[main 2694523] issue_refund: a refund must be more than $0.00
+ 2 files changed, 5 insertions(+)
+
+====================================================================================================
+Step 14. Plan first:  claude -p "Maple wants every refund to carry a reason code: damaged, late, wrong_item or changed_mind. It has to work in the MCP server, the tool description, the hooks, the handoff tickets, the refunds policy and our checks. Plan this change." --permission-mode plan
+====================================================================================================
+INIT model claude-opus-5-5 mode plan mcp [{'name': 'maple', 'status': 'connected', 'source': 'dynamic'}]
+TOOL: Bash {"command": "git ls-files && wc -l *.py && grep -rn -i \"refund\\|reason\" --include=*.py --include=*.md --include=*.json . | grep -v \"^./.venv\" | head -150", "description": "List repo files and find refund references"}
+RESULT: .claude/commands/check-all.md | .claude/hooks/log_instructions.py | .claude/rules/policies.md | .claude/rules/testing.md | .claude/settings.json | .claude/skills/policy-audit/SKILL.md | .gitignore | .mcp.json | .pyth
+TOOL: Bash {"command": "for f in maple_tools.py maple_server.py guards.py guard_check.py mcp_check.py maple_data.py agent_hooks.py refund_guard.py tool_test.py loop_by_hand.py agent_mcp.py agent_sdk.py extra_tools.py lazy_tools.py prompt_rule_test.py tool_choice_demo.py policy_helper.py .claude/commands/check-
+RESULT: <persisted-output> | Output too large (52KB). Full output saved to: ~/.claude/projects/-Users-you-Desktop-claude-architect-course/f8e5d14e-b16b-4818-a814-6af6934157c1/tool-results/bnclwmk75.t
+TOOL: Read {"file_path": "~/.claude/projects/-Users-you-Desktop-claude-architect-course/f8e5d14e-b16b-4818-a814-6af6934157c1/tool-results/bnclwmk75.txt", "allow_large": true}
+RESULT: 1	=== maple_tools.py | 2	     1	"""Maple's four tools: what the model reads to decide which tool to call. One job each, clear boundaries.""" | 3	     2	from maple_data import find_customer, get_order, get
+TOOL: Bash {"command": "cat .gitignore; echo ---; grep -n -i \"refund\\|reason\\|hand_to_human\\|handoff\" README.md policies/*.md .claude/hooks/log_instructions.py", "description": "Check gitignore and refund mentions in docs"}
+RESULT: # Python-generated files | __pycache__/ | *.py[oc] | build/ | dist/ | wheels/ | *.egg-info |  | # Virtual environments | .venv |  | # Maple's handoff queue (written when you run the agent) | handoffs.jsonl |  | # Personal Claude
+TOOL: Write {"file_path": "~/.claude/plans/maple-wants-every-refund-synchronous-wave-of-f8e5d14e-b16b-4818-a814-6af6934157c1.md", "content": "# Plan: a reason code on every refund\n\n## Context\n- Maple wants every refund to carry one reason code: `damaged`, `late`, `wrong_item` or `changed_mind`.\n- 
+RESULT: File created successfully at: ~/.claude/plans/maple-wants-every-refund-synchronous-wave-of-f8e5d14e-b16b-4818-a814-6af6934157c1.md (file state is current in your context — no need to Read it
+TOOL: ToolSearch {"query": "select:ExitPlanMode"}
+RESULT: No matching deferred tools found
+TEXT: The plan is written and nothing has been changed yet. The tool for submitting a plan for approval isn't available in this session, so here it is.
+
+**Approach**
+- Add a new required field, `reason_code`, that must be one of `damaged`, `late`, `wrong_item` or `changed_mind`.
+- Keep the existing free-text `reason` as a note for people.
+- Define the four codes once, as `REFUND_REASONS` in `maple_data.py`. Every other file imports them from there.
+
+**Changes by file**
+- **`maple_data.py`:** `issue_refund` rejects an unknown code and saves the code with the refund.
+- **`maple_tools.py`:**
+  - The `issue_refund` description lists the four codes and when to use each. The input schema only allows those four.
+  - The `hand_to_human` description moves here from `maple_server.py`, as the team rule asks.
+- **`maple_server.py`:**
+  - `issue_refund` returns `fail("validation", False, …)` for a missing or unknown code.
+  - `hand_to_human` gets an optional `reason_code`, because many handoffs aren't refunds. If one is given, it's checked and saved on the ticket.
+  - The code is typed as a plain string, not a fixed list of values. With a fixed list, the MCP library would reject a bad code with its own error before our `fail()` message runs.
+- **`guards.py`:** a new hook, `reason_code_known`, that runs before every refund. `agent_hooks.py` adds it to the refund hooks, and `refund_guard.py` uses the same check for Claude Code.
+- **`policies/refunds.md`:** one new bullet: "Every refund has one reason: damaged, late, wrong_item or changed_mind."
+- **Checks:**
+  - `guard_check.py` gets a bad-code case and a missing-code case.
+  - `mcp_check.py` gets a bad code on `issue_refund` and on `hand_to_human`, and the existing refund cases get a valid code.
+
+**To verify after building it:** run `mcp_check.py`, `guard_check.py`, `/check-all` and `/policy-audit refunds`.
+
+**Decisions for you**
+- Keep `reason` as a separate free-text note next to the code, or replace it with the code?
+- Should `changed_mind` also follow the returns rules (unused, 45 days, store credit only for sale items)? The plan only records the code.
+
+The full plan is in `~/.claude/plans/maple-wants-every-refund-…md`. Say go and I'll build it.
+END: success turns 7 ms 82469 denials []
+
+$ git status --short   (nothing changed)
+
+--- the plan file Claude wrote (~/.claude/plans/…md) ---
+# Plan: a reason code on every refund
+
+## Context
+- Maple wants every refund to carry one reason code: `damaged`, `late`, `wrong_item` or `changed_mind`.
+- Today `issue_refund` takes only a free-text `reason` ("arrived torn"). Nothing checks it, and handoff tickets don't record it.
+- Goal: the code is required, checked in every layer (server, data, hooks), shown in the tool description, stored on refunds and tickets, written in the policy, and covered by the no-AI checks.
+
+## Design choices
+- **Add a new `reason_code` field and keep `reason`** as the free-text detail. The code is for reports; the detail is for humans.
+- **One list, defined once:** `REFUND_REASONS = ("damaged", "late", "wrong_item", "changed_mind")` in `maple_data.py`. It's the bottom layer, so every other file can import it without import cycles.
+- **Check it in three places:** the server (`fail()`), the data layer (error dict, for `loop_by_hand.py` and `agent_sdk.py`, which skip the server) and the hooks (team rule: money rules are hooks).
+- **MCP signature uses `reason_code: str`, not `Literal[...]`.** With `Literal`, the SDK rejects a bad code with its own error, and our structured `fail()` error never runs.
+
+## Changes
+
+### `maple_data.py`
+- Add `REFUND_REASONS`.
+- `issue_refund(order_id, amount, reason_code, reason)`: return `{"error": ...}` for an unknown code, store `reason_code` in `REFUNDS`, and include it in the result.
+
+### `maple_tools.py` (the tool description, single source)
+- `ISSUE_REFUND_TOOL`:
+  - Add a required `reason_code` with `"enum": list(REFUND_REASONS)`.
+  - The description names the four codes and when to use each: damaged → arrived broken or torn (ask for a photo); late → arrived too late; wrong_item → not what was ordered; changed_mind → unused return.
+- Move the `hand_to_human` description out of `maple_server.py` into a new `HAND_TO_HUMAN_TOOL` here, as the team rule asks. Don't add it to `TOOLS`, so `tool_test.py` keeps the same four tools.
+  - Its text adds: "for a refund, include the reason code".
+- `run_tool`: pass `tool_input["reason_code"]` through.
+
+### `maple_server.py` (the MCP server)
+- `issue_refund(order_id, amount, reason_code, reason)`: right after the API-key check, if `reason_code.strip().lower()` is not in `REFUND_REASONS`, call `fail("validation", False, "…must be one of damaged, late, wrong_item, changed_mind. Ask the customer what went wrong.")`.
+  - Pass the cleaned code to `shop.issue_refund`.
+- `hand_to_human`: use `HAND_TO_HUMAN_TOOL["description"]`.
+  - Add `reason_code: str = ""`. It's optional because many handoffs aren't refunds, like "get me a person" or a price match.
+  - If it's set but unknown, call `fail("validation", …)` before writing anything.
+  - Store `reason_code` in the ticket JSON.
+
+### `guards.py` (Agent SDK hooks)
+- New helper `reason_code_problem(tool_input) -> str | None`: returns a deny message if the code is missing or unknown.
+- New async hook `reason_code_known`, PreToolUse on issue_refund, which calls `deny(...)`.
+- `refund_limit`'s deny message: "Call hand_to_human with a summary and the reason code…".
+
+### `agent_hooks.py`
+- Add `reason_code_known` to the issue_refund `HookMatcher`: `[refund_limit, verified_first, reason_code_known]`.
+
+### `refund_guard.py` (Claude Code hook)
+- Import `reason_code_problem` from `guards` and deny the same way as the limit, so one rule has one definition.
+
+### `policies/refunds.md`
+- Add the bullet: "- Every refund has one reason: damaged, late, wrong_item or changed_mind."
+
+### Checks
+- `guard_check.py`: CHECKS become `(order_id, amount, reason_code, want_deny)`. `hook_input` sends the code.
+  - Existing cases get `"damaged"`.
+  - New case: `A1001`, $89.00, `"because"` → denied.
+  - New case: no code → denied.
+- `mcp_check.py`:
+  - Add `"reason_code": "damaged"` to the three existing refund calls, so they still test what they tested before.
+  - New: `issue_refund` with `"reason_code": "because"` → validation error.
+  - New: `hand_to_human` with a bad code → validation error, which returns before writing `handoffs.jsonl`.
+- `.claude/commands/check-all.md`: no change. It already runs both scripts.
+
+### Leave as they are
+- `lazy_tools.py`: the "before" picture, bad on purpose.
+- `tool_test.py`, `prompt_rule_test.py`: they don't need the field.
+
+## Open points (not in this change unless you say so)
+- Should `changed_mind` refunds be tied to the returns policy (unused, within 45 days; sale items get store credit only)? This change only records the code; it doesn't enforce those rules.
+- Should a `damaged` refund need a photo? The policy says "ask for a photo", but no tool can check that.
+
+## Verification
+- `export MAPLE_API_KEY=maple-demo-key && uv run mcp_check.py`: the new cases show `isError: True` with `errorCategory: validation`, and the old cases are unchanged.
+- `uv run guard_check.py`: all PASS, exit 0.
+- `/check-all`: both PASS.
+- `/policy-audit refunds`: the new reason-code row matches `maple_data.py`, `maple_server.py` and `guards.py`.
+- Optional, uses Claude: `uv run agent_hooks.py "I'm Olivia, olivia@example.com. My rain jacket from A1003 arrived torn, refund $89.00 please."` → the tool call shows `reason_code: damaged`.
+
+====================================================================================================
+Step 14 (build):  claude -p "Go ahead with the plan. Keep reason as a separate free-text note. For changed_mind, only record the code." --resume <the plan's session> --permission-mode acceptEdits
+====================================================================================================
+INIT model claude-opus-5-5 mode acceptEdits mcp [{'name': 'maple', 'status': 'connected', 'source': 'dynamic'}]
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/maple_data.py", "offset": 30, "limit": 40}
+RESULT: 30	    "PP-6342": {"carrier": "ParcelPost", "where": "Delivered to the front door", "arrives": "already delivered"}, | 31	    "NP-7730": {"carrier": "NorthPost", "status": 2, "eta": 1797854400},  # a se
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/maple_tools.py"}
+RESULT: 1	"""Maple's four tools: what the model reads to decide which tool to call. One job each, clear boundaries.""" | 2	from maple_data import find_customer, get_order, get_shipment, issue_refund | 3	 | 4	GET_OR
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/maple_server.py"}
+RESULT: 1	"""Maple's four tools as an MCP server. Any MCP client can use them: Claude Code, the Agent SDK, and more.""" | 2	import json | 3	import os | 4	import re | 5	from pathlib import Path | 6	 | 7	from mcp.server im
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/guards.py"}
+RESULT: 1	"""Rules the agent can't break. Hooks are our own code: the Agent SDK runs them before and after Claude's tool calls.""" | 2	import json | 3	from datetime import datetime, timezone | 4	 | 5	REFUND_LIMIT = 1
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/refund_guard.py"}
+RESULT: 1	"""The refund rule as a Claude Code hook. Claude Code sends the tool call as JSON on stdin; we answer on stdout.""" | 2	import json | 3	import sys | 4	 | 5	from guards import REFUND_LIMIT  # one rule, one n
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/guard_check.py"}
+RESULT: 1	"""A tiny test for refund_guard.py: we play Claude Code and send it refund calls on stdin. No model, no AI: just the hook.""" | 2	import json | 3	import subprocess | 4	import sys | 5	from pathlib import Pat
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/mcp_check.py"}
+RESULT: 1	"""A tiny MCP client: it starts Maple's server, lists its tools and calls a few. No model, no AI: just the protocol.""" | 2	import os | 3	 | 4	import anyio | 5	from mcp import Client, StdioServerParameters | 
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/agent_hooks.py", "offset": 1, "limit": 40}
+TOOL: Read {"file_path": "~/Desktop/claude-architect-course/policies/refunds.md"}
+RESULT: 1	"""Maple's agent with rules it can't break: hooks run our own code around Claude's tool calls. On your Claude plan.""" | 2	import os | 3	import sys | 4	 | 5	import anyio | 6	from claude_agent_sdk import (Assi
+RESULT: 1	# Refunds | 2	 | 3	- Items that arrive damaged get a full refund or a replacement. Ask for a photo. | 4	- A refund is never more than the price of the order. | 5	- Refunds go back to the original payment me
+TEXT: Now the edits. Data layer first:
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_data.py", "old_string": "REFUNDS = []  # refunds we \"issued\" in this run (a fake shop: no real money moves)", "new_string": "REFUNDS = []  # refunds we \"issued\" in this run (a fake shop: no real money moves)\n
+RESULT: The file ~/Desktop/claude-architect-course/maple_data.py has been updated successfully.
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_data.py", "old_string": "def issue_refund(order_id: str, amount: float, reason: str) -> dict:\n    \"\"\"Record a refund. Never more than the order cost.\"\"\"\n    order = ORDERS.get(order_id.strip().upper())\n  
+RESULT: The file ~/Desktop/claude-architect-course/maple_data.py has been updated successfully.
+TEXT: Tool descriptions (single source):
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_tools.py", "old_string": "from maple_data import find_customer, get_order, get_shipment, issue_refund", "new_string": "from maple_data import REFUND_REASONS, find_customer, get_order, get_shipment, issue_refund"}
+RESULT: The file ~/Desktop/claude-architect-course/maple_tools.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_tools.py", "old_string": "        \"Input: the order number, the amount in US dollars (never more than the order's price) and a short reason. \"\n        \"Returns a refund ID and the status, or an error.\"\n    )
+RESULT: The file ~/Desktop/claude-architect-course/maple_tools.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_tools.py", "old_string": "        return issue_refund(tool_input[\"order_id\"], tool_input[\"amount\"], tool_input[\"reason\"])", "new_string": "        return issue_refund(tool_input[\"order_id\"], tool_input[\"a
+RESULT: The file ~/Desktop/claude-architect-course/maple_tools.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TEXT: MCP server:
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_server.py", "old_string": "from maple_tools import FIND_CUSTOMER_TOOL, GET_ORDER_TOOL, GET_SHIPMENT_TOOL, ISSUE_REFUND_TOOL", "new_string": "from maple_tools import FIND_CUSTOMER_TOOL, GET_ORDER_TOOL, GET_SHIPMENT
+RESULT: The file ~/Desktop/claude-architect-course/maple_server.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_server.py", "old_string": "@mcp.tool(description=ISSUE_REFUND_TOOL[\"description\"])\ndef issue_refund(order_id: str, amount: float, reason: str) -> CallToolResult:\n    if not API_KEY or API_KEY.startswith(\"${\"
+RESULT: The file ~/Desktop/claude-architect-course/maple_server.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/maple_server.py", "old_string": "    return ok(shop.issue_refund(order_id, amount, reason))\n\n\n@mcp.tool(description=(\n    \"Hand the chat to a human on Maple's team. Use it when the customer asks for a person, when 
+RESULT: The file ~/Desktop/claude-architect-course/maple_server.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TEXT: Hooks:
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/guards.py", "old_string": "from datetime import datetime, timezone\n\nREFUND_LIMIT", "new_string": "from datetime import datetime, timezone\n\nfrom maple_data import REFUND_REASONS\n\nREFUND_LIMIT"}
+RESULT: The file ~/Desktop/claude-architect-course/guards.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/guards.py", "old_string": "                    \"Call hand_to_human with a summary, then tell the customer a team member will help.\")\n    return {}  # no opinion: the call goes ahead\n", "new_string": "               
+RESULT: The file ~/Desktop/claude-architect-course/guards.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/agent_hooks.py", "old_string": "from guards import clean_shipment, refund_limit, remember_customer, verified_first", "new_string": "from guards import clean_shipment, reason_code_known, refund_limit, remember_customer, 
+RESULT: The file ~/Desktop/claude-architect-course/agent_hooks.py has been updated successfully.
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/agent_hooks.py", "old_string": "hooks=[refund_limit, verified_first])],", "new_string": "hooks=[refund_limit, verified_first, reason_code_known])],"}
+TOOL: Write {"file_path": "~/Desktop/claude-architect-course/refund_guard.py", "content": "\"\"\"The refund rules as a Claude Code hook. Claude Code sends the tool call as JSON on stdin; we answer on stdout.\"\"\"\nimport json\nimport sys\n\nfrom guards import REFUND_LIMIT, reason_code_problem  # one 
+RESULT: The file ~/Desktop/claude-architect-course/agent_hooks.py has been updated successfully.
+RESULT: The file ~/Desktop/claude-architect-course/refund_guard.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TEXT: Policy and checks:
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/policies/refunds.md", "old_string": "- We only refund your own orders, after we confirm who you are.\n", "new_string": "- We only refund your own orders, after we confirm who you are.\n- Every refund has one reason: dam
+RESULT: The file ~/Desktop/claude-architect-course/policies/refunds.md has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/guard_check.py", "old_string": "CHECKS = [\n    # (order_id, amount, should it be denied?)\n    (\"A1002\", 420.00, True),   # over the limit: a human must decide\n    (\"A1001\", 89.00, False),   # under the limit: the
+RESULT: The file ~/Desktop/claude-architect-course/guard_check.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/guard_check.py", "old_string": "    return {\n        \"session_id\": \"guard-check\",\n        \"transcript_path\": \"/dev/null\",\n        \"cwd\": str(HERE),\n        \"permission_mode\": \"default\",\n        \"hook
+RESULT: The file ~/Desktop/claude-architect-course/guard_check.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/guard_check.py", "old_string": "    for order_id, amount, want_deny in CHECKS:\n        code, out = run_guard(hook_input(order_id, amount))\n        decision = json.loads(out)[\"hookSpecificOutput\"][\"permissionDecisio
+RESULT: The file ~/Desktop/claude-architect-course/guard_check.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TOOL: Edit {"replace_all": false, "file_path": "~/Desktop/claude-architect-course/mcp_check.py", "old_string": "    (\"issue_refund\", {\"order_id\": \"A1003\", \"amount\": 120, \"reason\": \"arrived torn\"}),  # more than the price\n    (\"issue_refund\", {\"order_id\": \"A1003\", \"amount\": 0, \"r
+RESULT: The file ~/Desktop/claude-architect-course/mcp_check.py has been updated successfully. (file state is current in your context — no need to Read it back)
+TEXT: Running the checks:
+TOOL: Bash {"command": "ls handoffs.jsonl 2>/dev/null; wc -l handoffs.jsonl 2>/dev/null; export MAPLE_API_KEY=maple-demo-key && uv run mcp_check.py 2>&1 | tail -40; echo \"=== guard_check\"; uv run guard_check.py; echo \"exit $?\"; wc -l handoffs.jsonl 2>/dev/null", "description": "Run both no-AI checks and co
+RESULT: This Bash command contains multiple operations. The following parts require approval: ls handoffs.jsonl ; wc -l handoffs.jsonl ; export MAPLE_API_KEY=maple-demo-key && uv run mcp_check.py 2>&1, tail -
+TOOL: Bash {"command": "MAPLE_API_KEY=maple-demo-key uv run mcp_check.py", "description": "Run the MCP server check"}
+RESULT: This command requires approval
+TOOL: Bash {"command": "uv run guard_check.py", "description": "Run the refund hook check"}
+RESULT: This command requires approval
+TOOL: Skill {"skill": "check-all"}
+RESULT: Execute skill: check-all. The user can add the allow rule Skill(check-all) to .claude/settings.local.json to let it run without asking.
+TOOL: Bash {"command": "git diff --stat", "description": "Show which files changed"}
+RESULT:  agent_hooks.py      |  4 ++-- |  guard_check.py      | 23 +++++++++++++++-------- |  guards.py           | 23 ++++++++++++++++++++++- |  maple_data.py       | 13 +++++++++---- |  maple_server.py     | 27 +++
+TEXT: The reason code is now built into all the places on the plan, but **I haven't been able to run any checks yet**. The permission prompts for `uv run mcp_check.py`, `uv run guard_check.py` and `/check-all` weren't approved. Nothing is committed.
+
+**What changed**
+- **One list:** the four codes (`damaged`, `late`, `wrong_item`, `changed_mind`) are defined once, as `REFUND_REASONS` in `maple_data.py`. Every other file uses that list.
+- **Tool description (`maple_tools.py`):**
+  - `issue_refund` now requires `reason_code`, allows only the four codes, and says when to use each one.
+  - `reason` stays as a separate free-text note.
+  - The `hand_to_human` description moved here from `maple_server.py`, as the team rule asks. It isn't in `TOOLS`, so the four-tool scripts are unchanged.
+- **MCP server (`maple_server.py`):**
+  - A missing or unknown code on `issue_refund` returns a validation error through `fail()`.
+  - `hand_to_human` takes an optional `reason_code` and saves it on the ticket. A bad code is refused before anything is written to `handoffs.jsonl`.
+- **Data layer (`maple_data.py`):** unknown codes are also refused here, which covers the scripts that skip the server. Each refund record now includes its code.
+- **Hooks:**
+  - `guards.py` has a new shared check, `reason_code_problem`, and a hook, `reason_code_known`, which `agent_hooks.py` now runs on every refund.
+  - `refund_guard.py` (the Claude Code hook) uses the same shared check.
+  - The "over $150.00" deny messages now ask Claude to include the reason code in the handoff.
+- **Policy (`policies/refunds.md`):** new bullet: "Every refund has one reason: damaged, late, wrong_item or changed_mind."
+- **Checks:**
+  - `guard_check.py` has three new cases: `changed_mind` is allowed, `"because"` is denied, and no code is denied.
+  - In `mcp_check.py`, the old refund calls now include a valid code. New cases send a bad code to `issue_refund` and to `hand_to_human`.
+- **`changed_mind`:** only the code is recorded, as you asked. Nothing checks it against the returns rules.
+
+**To finish checking**, approve the prompts or run these yourself:
+- `/check-all`
+- `/policy-audit refunds`
+
+`mcp_check.py` has no PASS/FAIL lines, so it's done by reading its output. It passes if the two bad-code calls show `isError: True` with `errorCategory: validation`.
+END: success turns 33 ms 143472 denials [{'tool_name': 'Bash', 'tool_use_id': 'toolu_014CZTMcAePGkgCY6M1QfXV3', 'tool_input': {'command': 'ls handoffs.jsonl 2>/dev/null; wc -l handoffs.jsonl 2>/dev/null; export MAPLE_API_KEY=maple-demo-key && uv run mcp_check.py 2>&1 | tail -40; echo "=== guard_check"; uv run guard_check.py; echo "exit $?"; wc -l handoffs.jsonl 2>/dev/null', 'description': 'Run both no-AI checks and confirm the handoff queue is untouched'}}, {'tool_name': 'Bash', 'tool_use_id': 'toolu_01N2Bnr6GPnNquLW1ULf8oiz', 'tool_input': {'command': 'MAPLE_API_KEY=maple-demo-key uv run mcp_check.py', 'description': 'Run the MCP server check'}}, {'tool_name': 'Bash', 'tool_use_id': 'toolu_014kUM8zwqdHawBMhVHafVTj', 'tool_input': {'command': 'uv run guard_check.py', 'description': 'Run the refund hook check'}}, {'tool_name': 'Skill', 'tool_use_id': 'toolu_018wu6sCgfRTK9uFbL7MGD5Z', 'tool_input': {'skill': 'check-all'}}]
+
+$ git diff --stat
+ agent_hooks.py      |  4 ++--
+ guard_check.py      | 23 +++++++++++++++--------
+ guards.py           | 23 ++++++++++++++++++++++-
+ maple_data.py       | 13 +++++++++----
+ maple_server.py     | 27 +++++++++++++++++----------
+ maple_tools.py      | 27 ++++++++++++++++++++++-----
+ mcp_check.py        | 10 +++++++---
+ policies/refunds.md |  1 +
+ refund_guard.py     | 22 +++++++++++++++-------
+ 9 files changed, 110 insertions(+), 40 deletions(-)
+
+====================================================================================================
+Step 14 (check):  claude -p "/check-all" --permission-mode default
+====================================================================================================
+INIT model claude-opus-5-5 mode default mcp [{'name': 'maple', 'status': 'connected', 'source': 'dynamic'}]
+TOOL: Bash {"command": "uv run mcp_check.py", "description": "Run MCP server check"}
+TOOL: Bash {"command": "uv run guard_check.py", "description": "Run guard check"}
+RESULT: Tools: ['get_order', 'get_shipment', 'find_customer', 'issue_refund', 'hand_to_human'] |  | get_order {'order_id': 'A1001'} |   isError: False |   text: {"order_id": "A1001", "customer": "Emma", "items": ["Tr
+RESULT: PASS  $420.00 refund on A1002, reason code 'damaged', is denied | PASS  $89.00 refund on A1001, reason code 'damaged', is allowed | PASS  $89.00 refund on A1001, reason code 'changed_mind', is allowed | PAS
+TEXT: - **PASS**: `mcp_check.py`. All 5 tools and the policies resource responded. The calls that returned errors were the deliberate bad inputs (invalid ID, retryable timeout, over-price, $0.00 and negative amounts, bad reason code), and each error had the right category and message. This script doesn't print its own PASS/FAIL, so I judged it from the output.
+- **PASS**: `guard_check.py`. 5 of 5 cases passed: the $420.00 refund was denied, the $89.00 refunds with valid codes were allowed, and the bad or missing reason codes were denied.
+
+No files changed.
+END: success turns 3 ms 20757 denials []
+
+$ uv run guard_check.py
+PASS  $420.00 refund on A1002, reason code 'damaged', is denied
+PASS  $89.00 refund on A1001, reason code 'damaged', is allowed
+PASS  $89.00 refund on A1001, reason code 'changed_mind', is allowed
+PASS  $89.00 refund on A1001, reason code 'because', is denied
+PASS  $89.00 refund on A1001, reason code None, is denied
+
+====================================================================================================
+Step 14 (the agent still works):  uv run agent_hooks.py "I'm Olivia, olivia@example.com. Order A1003 arrived torn. Please refund the 89 dollars."
+====================================================================================================
+Claude asks for a tool: mcp__maple__get_order {'order_id': 'A1003'}
+Claude asks for a tool: mcp__maple__find_customer {'email': 'olivia@example.com'}
+Tool result: [{'type': 'text', 'text': '{"order_id": "A1003", "customer": "Olivia", "items": ["Rain jacket"], "price": 89.0, "status": "delivered", "arrives": "already delivered", "tracking": "PP-3907"}'}]
+Hook remember_customer: verified Olivia (C-103), orders ['A1003']
+Tool result: [{'type': 'text', 'text': '{"customer_id": "C-103", "name": "Olivia", "orders": ["A1003"]}'}]
+Claude: I'm sorry your rain jacket arrived torn, Olivia. Could you please send a photo of the tear, so we can go ahead with your $89 refund request for order A1003?
+Done: success, 3 turns, 5.4 s
+
+$ git commit -m "Refund reason codes: …"
+[main fa97742] Refund reason codes: damaged, late, wrong_item, changed_mind (planned in plan mode)
+ 9 files changed, 110 insertions(+), 40 deletions(-)
+
+$ git log --oneline
+fa97742 Refund reason codes: damaged, late, wrong_item, changed_mind (planned in plan mode)
+2694523 issue_refund: a refund must be more than $0.00
+541ba12 Team setup: path rules, /check-all, /policy-audit, guard_check.py; refunds policy matches the code
+63a6547 Import Maple's refund and return policies into CLAUDE.md
+d5fe1b5 Team instructions for Claude Code: CLAUDE.md
+796ed20 Maple's support agent: episodes 1 to 4

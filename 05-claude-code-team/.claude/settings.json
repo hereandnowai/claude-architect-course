@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__maple__issue_refund",
+        "hooks": [
+          { "type": "command", "command": "uv run \"$CLAUDE_PROJECT_DIR\"/refund_guard.py", "onFailure": "block" }
+        ]
+      }
+    ]
+  }
+}

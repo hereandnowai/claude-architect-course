@@ -1,0 +1,4 @@
+#!/bin/sh
+# Maple's local CI: before every push, the no-AI checks, then Claude's review. If one fails, the push stops.
+uv run guard_check.py || exit 1
+uv run ci_review.py main || exit 1

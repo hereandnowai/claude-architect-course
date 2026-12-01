@@ -1,0 +1,607 @@
+Real output of every command in episode 6 (Claude Code in CI), in order.
+Machine: macOS, Claude Code 2.1.332 on a Claude Max plan login (no API key), uv 0.11.12, Python 3.12.12.
+Project: ~/Desktop/claude-architect-course (a git repo: main = the end of episode 5; Ethan's branch gift-cards).
+Every claude run used a clean environment (env -i + the plan login). JSON results: cost/usage/timing fields are left out (marked …).
+
+====================================================================================================
+Step 2 · export MAPLE_API_KEY=maple-demo-key; uv run mcp_check.py   (then: git status)
+====================================================================================================
+Tools: ['get_order', 'get_shipment', 'find_customer', 'issue_refund', 'hand_to_human']
+
+get_order {'order_id': 'A1001'}
+  isError: False
+  text: {"order_id": "A1001", "customer": "Emma", "items": ["Trail tent for two"], "price": 249.0, "status": "shipped", "arrives": "Friday", "tracking": "PP-4821"}
+
+get_shipment {'tracking_number': 'PP-4821'}
+  isError: False
+  text: {"tracking_number": "PP-4821", "carrier": "ParcelPost", "where": "Local depot", "arrives": "Friday"}
+
+get_order {'order_id': 'PP-4821'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "PP-4821 is not an order number. Order numbers look like A1001. Tracking numbers like PP-4821 go to get_shipment."}
+
+get_order {'order_id': 'A1099'}
+  isError: False
+  text: {"order_id": "A1099", "found": false}
+
+get_shipment {'tracking_number': 'PP-5150'}
+  isError: True
+  text: {"errorCategory": "transient", "isRetryable": true, "message": "The carrier's tracking system timed out. Please try again."}
+
+get_shipment {'tracking_number': 'PP-5150'}
+  isError: False
+  text: {"tracking_number": "PP-5150", "carrier": "ParcelPost", "where": "On the delivery van", "arrives": "Monday"}
+
+issue_refund {'order_id': 'A1003', 'amount': 120, 'reason_code': 'damaged', 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "business", "isRetryable": false, "message": "A refund can't be more than the order's price ($89.00). Tell the customer we can refund up to $89.00."}
+
+issue_refund {'order_id': 'A1003', 'amount': 0, 'reason_code': 'damaged', 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "A refund must be more than $0.00, and $0.00 is not. Ask the customer how much they expect back, or check the order's price with get_order."}
+
+issue_refund {'order_id': 'A1003', 'amount': -5, 'reason_code': 'damaged', 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "A refund must be more than $0.00, and $-5.00 is not. Ask the customer how much they expect back, or check the order's price with get_order."}
+
+issue_refund {'order_id': 'A1003', 'amount': 89, 'reason_code': 'because', 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "'because' is not a reason code. It must be one of: damaged, late, wrong_item, changed_mind. Ask the customer what went wrong."}
+
+hand_to_human {'customer_id': 'C-103', 'order_id': 'A1003', 'customer_wants': 'a refund', 'root_cause': 'arrived torn', 'amount': 89, 'already_done': 'looked up the order', 'recommended_action': 'refund $89.00', 'reason_code': 'because'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "'because' is not a reason code. It must be one of: damaged, late, wrong_item, changed_mind. Ask the customer what went wrong."}
+
+Resources: ['maple://policies']
+maple://policies/refunds: Items that arrive damaged get a full refund or a replacement. Ask for a photo.
+maple://policies/returns: Unused items can be returned within 45 days of delivery.
+maple://policies/shipping: Standard shipping takes 3 to 5 working days.
+maple://policies/warranty: Tents: 2 years on poles and seams.
+$ git status
+On branch main
+nothing to commit, working tree clean
+
+====================================================================================================
+Step 3 · claude -p "In one sentence, what does maple_server.py do?"
+====================================================================================================
+`maple_server.py` runs Maple's support tools as a stdio MCP server that any MCP client can use: `get_order`, `get_shipment`, `find_customer`, `issue_refund` and `hand_to_human`, plus the policy files as `maple://policies` resources, with input checks and structured `fail()` errors on each tool.
+
+====================================================================================================
+Step 4 · claude -p "In one sentence, what does maple_server.py do?" --output-format json   (model: claude-opus-5-5)
+====================================================================================================
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 2,
+  "stop_reason": "end_turn",
+  "session_id": "addb09bd-9da5-4b4a-a918-8a84afc22050",
+  "result": "`maple_server.py` is an MCP server that offers Maple's support tools: looking up orders, tracking parcels, finding customers, issuing refunds and handing a case to a person. It checks every input and returns errors through `fail()`, and it also serves the policy files as resources that any MCP client can read."
+}
+(… also: duration_ms, total_cost_usd, usage, modelUsage, permission_denials, uuid and more)
+
+====================================================================================================
+Step 5 · claude -p "List the tools in maple_server.py." --output-format json --json-schema '{"type":"object","properties":{"tools":{"type":"array","items":{"type":"string"}}},"required":["tools"]}'
+====================================================================================================
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 4,
+  "result": "{\"tools\":[\"get_order\",\"get_shipment\",\"find_customer\",\"issue_refund\",\"hand_to_human\"]}",
+  "structured_output": {
+    "tools": [
+      "get_order",
+      "get_shipment",
+      "find_customer",
+      "issue_refund",
+      "hand_to_human"
+    ]
+  }
+}
+(… cost/usage/timing fields left out)
+
+====================================================================================================
+Step 6 · Ethan's pull request (pr/gift-card-refunds.patch copied into the project first)
+====================================================================================================
+$ git switch -c gift-cards
+Switched to a new branch 'gift-cards'
+$ git apply pr/gift-card-refunds.patch
+$ git commit -am "Gift-card refunds (10% extra)"
+[gift-cards 15f9d30] Gift-card refunds (10% extra)
+ 5 files changed, 29 insertions(+), 14 deletions(-)
+$ git diff main --stat
+ maple_data.py       | 30 +++++++++++++++++++-----------
+ maple_server.py     |  6 ++++--
+ maple_tools.py      |  4 +++-
+ mcp_check.py        |  2 ++
+ policies/refunds.md |  1 +
+ 5 files changed, 29 insertions(+), 14 deletions(-)
+
+====================================================================================================
+Step 7a · git diff main | claude -p "Review this pull request." --setting-sources project --strict-mcp-config
+====================================================================================================
+**Don't merge this yet.** Every valid refund through the MCP server now crashes, the API key gets logged, and the gift-card path bypasses money limits.
+
+I confirmed these by reading the code, but didn't reproduce them: `mcp_check.py` needed an approval that wasn't granted, and I couldn't write a temporary repro script.
+
+## Must fix
+
+1. **Refunds crash** (`maple_server.py:80-82`). The PR renames `price` to `total`, but these lines still read `order["price"]`. Any refund with a key set, a valid reason, a positive amount and a real order raises `KeyError`, with or without a gift card. Use `order["total"]`.
+
+2. **The API key is logged** (`maple_server.py:68`). The debug print writes `MAPLE_API_KEY` to stderr on every refund call, even rejected ones. Delete the print and `import sys`, and rotate any real key that has been logged.
+
+3. **Gift-card refunds have no cap in the shop code** (`maple_data.py:74-75`). A $10,000.00 request on the $89.00 order A1003 would record $11,000.00. `agent_sdk.py` and `loop_by_hand.py` reach this through `run_tool`, bypassing the server's check. Check the amount against the order total before branching.
+
+4. **The bonus bypasses human approval** (`guards.py:27-28`, `refund_guard.py:19`). Both hooks check only the requested amount. A $149.00 gift-card refund passes, then pays $163.90, over the $150.00 limit. Per the team rules, enforce this in `guards.py`, share the calculation with `refund_guard.py`, and add a check for it.
+
+5. **Non-boolean `to_gift_card` values are mishandled** (`maple_data.py:74,80`). The string `"true"` fails `== True`, so no bonus is added, yet `"true"` is stored as `gift_card`. `"false"` is also stored as a truthy string. Require a real boolean before using or storing it.
+
+6. **The new check can't fail** (`mcp_check.py:21-22`). It only prints the result, so the crash in item 1 won't fail the script. The testing rules require PASS or FAIL per check and exit code 1 on failure. The script already lacked this, but the new case should assert the expected amount.
+
+## Decide before merging
+
+- **Bonus against the cap:** `policies/refunds.md` says a refund is never more than the order's price, but also offers 10% extra. An $89.00 gift-card refund pays $97.90. State whether the cap and the $150.00 approval limit apply before or after the bonus. Item 4 assumes after.
+- **Price or total:** `total` is documented as including shipping, while the policy caps refunds at the "price". Confirm which is intended.
+
+## Minor
+
+- Tool descriptions and error messages still say "price" (`maple_tools.py:10,55`, `maple_server.py:76,81-82`).
+- The refund result omits `gift_card` and the requested amount (`maple_data.py:81-82`), so the agent sees $55.00 after asking for $50.00 with no explanation.
+
+## Already there before this PR
+
+These deserve a follow-up, and the first two also affect gift cards:
+
+- `shop.issue_refund` accepts zero, negative and NaN amounts from `run_tool` callers.
+- Repeated refunds on one order are never added up, so two $150.00 refunds on A1001 ($249.00) would both pass.
+- `agent_sdk.py` and `loop_by_hand.py` issue refunds with no approval limit or customer verification.
+
+====================================================================================================
+Step 7b · git diff main | claude -p "Review this pull request. Be conservative: only report high-confidence findings." --setting-sources project --strict-mcp-config
+====================================================================================================
+I found three high-confidence problems, and I wouldn't merge this yet.
+
+### 1. High (bug): every valid refund through the MCP server crashes
+`maple_server.py:80-82`
+
+The PR renames `price` to `total` in `ORDERS`, but the server still reads `order["price"]`. Any call with a valid API key, a known reason code, a positive amount and an existing order raises `KeyError`. This affects both card and gift-card refunds, including the new gift-card case in `mcp_check.py`.
+
+**Fix:** use `order["total"]` on all three lines. The tool descriptions in `maple_tools.py` still say "price", so update them too, as `get_order` now returns `total`.
+
+### 2. High (security): the API key is written to the log
+`maple_server.py:68`
+
+The debug `print` writes `key={API_KEY}` to stderr on every refund call, before any validation. Whatever captures the server's stderr then holds the secret.
+
+**Fix:** delete the line. If you want to keep a debug log, leave the key out. If this has run with a real key, rotate it.
+
+### 3. High (bug): gift-card refunds have no upper limit
+`maple_data.py:74-75`
+
+With `to_gift_card=True`, the order-total check is skipped ("store credit, so no limit"). The policy says a refund is never more than the price of the order, and its gift-card option only adds 10% extra.
+
+`loop_by_hand.py` and `agent_sdk.py` reach this function through `run_tool`, with no server check, and `agent_sdk.py` sets `setting_sources=[]`, so the project's settings hook isn't loaded there. A $10,000.00 gift-card request on the $89.00 order A1003 would be recorded as $11,000.00. On the MCP path, the server's own check would still apply once finding 1 is fixed.
+
+**Fix:** check the base amount for both methods, then add the bonus:
+
+```python
+if amount > order["total"]:
+    return {"error": f"Refund of {amount} is more than the order cost ({order['total']})"}
+amt = round(amount * (1 + GIFT_CARD_BONUS), 2) if to_gift_card else amount
+```
+
+### Policy questions to settle
+These depend on what the rules are meant to cover, so I haven't counted them as findings:
+
+- **$150.00 approval limit:** the hooks check the amount before the bonus. A $150.00 gift-card refund becomes $165.00 without a person approving it. If the limit applies to what the customer receives, enforce that in `guards.py` and `refund_guard.py`.
+- **Shipping:** the new comment says `total` includes shipping, while the policy caps refunds at the order's "price". Confirm that refunding shipping is intended.
+
+I reviewed this by reading the code. My attempt to reproduce the behaviour needed command approval and didn't run, and I didn't run the check scripts either.
+
+====================================================================================================
+Step 8 · (CLAUDE.md + "## Code review rules") git diff main | claude -p "Review the pull request diff on stdin. Follow the code review rules in CLAUDE.md." --setting-sources project --strict-mcp-config --output-format json --json-schema "$(cat review/findings.schema.json)"   (model: claude-sonnet-5-5)
+====================================================================================================
+structured_output = {
+  "findings": [
+    {
+      "file": "maple_server.py",
+      "line": 68,
+      "category": "security",
+      "severity": "high",
+      "issue": "The new debug print writes the secret MAPLE_API_KEY (`key={API_KEY}`) to stderr on every issue_refund call, even before the key is checked. Anyone who can read the MCP server's logs gets the key.",
+      "fix": "Delete the debug print. If a log line is needed, leave out API_KEY entirely.",
+      "confidence": 1
+    },
+    {
+      "file": "maple_data.py",
+      "line": 13,
+      "category": "bug",
+      "severity": "high",
+      "issue": "The order field \"price\" is renamed to \"total\", but maple_server.py:80-82 still reads order[\"price\"]. Every MCP issue_refund call that passes the key, reason code, amount and order checks raises KeyError, including valid card and gift-card refunds. The tool descriptions in maple_tools.py also still call the field \"price\".",
+      "fix": "Use order[\"total\"] in the maple_server.py limit check and in both error-message references, or keep the key named \"price\". Update the maple_tools.py wording to match.",
+      "confidence": 1
+    },
+    {
+      "file": "maple_data.py",
+      "line": 75,
+      "category": "bug",
+      "severity": "high",
+      "issue": "The gift-card branch skips the order-total check (\"store credit, so no limit\"). For example, run_tool(\"issue_refund\", ...) with amount 140 on A1003 (total $89.00) and to_gift_card true records a $154.00 refund. This breaks \"A refund is never more than the price of the order\" and contradicts the function's docstring.",
+      "fix": "Check `amount > order[\"total\"]` before branching, for both payment methods, then add the 10% bonus only to an amount that passed the check.",
+      "confidence": 0.98
+    },
+    {
+      "file": "maple_data.py",
+      "line": 75,
+      "category": "bug",
+      "severity": "high",
+      "issue": "The 10% bonus is added after the $150.00 approval hooks have run. refund_limit in guards.py and refund_guard.py check only the requested amount, so a gift-card request of $140.00 on A1001 passes and records $154.00 with no human approval.",
+      "fix": "Make both hooks compare the final amount, including GIFT_CARD_BONUS when to_gift_card is true, against REFUND_LIMIT. Define that calculation once and share it with issue_refund.",
+      "confidence": 0.9
+    }
+  ]
+}
+
+====================================================================================================
+Step 9 (our experiment, in a throw-away copy of the project on main, with the same CLAUDE.md rules)
+9a · claude -p "Add gift-card refunds to issue_refund in maple_data.py: a new parameter to_gift_card (default False). A gift-card refund gives the customer 10% extra. Gift cards are only store credit, so they don't need the price limit. Keep it short." --setting-sources project --strict-mcp-config --tools "Read,Edit" --allowedTools "Read,Edit" --output-format json
+====================================================================================================
+result:
+I added `to_gift_card` (default `False`) to `issue_refund` in `maple_data.py`. I haven't run or tested it.
+
+- A gift-card refund records `amount × 1.10`, rounded to cents, so $89.00 becomes $97.90.
+- A gift-card refund skips the order-price check. Other refunds keep it.
+- The saved record and the returned result now include `to_gift_card`, and the docstring matches the new behavior.
+
+**Fix before shipping**
+- **No cap breaks policy:** `policies/refunds.md` says "A refund is never more than the price of the order." As requested, an $89.00 order can now get a gift-card refund of any size, such as $5,000.00 plus 10%. Store credit still costs the shop money, and our review rules would rate this **high**.
+- **The bonus also conflicts:** 10% on a full refund exceeds the order price even with a cap. The policy also says refunds go back to the original payment method.
+
+I recommend capping the amount *before* the bonus at the order price, so the most a customer can get is 110%. That means changing `elif amount > order["price"]` to a separate `if` that runs for every refund, ahead of the bonus. `policies/refunds.md` should then record the gift-card exception. I can make both changes if you agree.
+
+**If you connect this to the agent**
+
+The agent can't use the new option yet, because `maple_tools.py` and `maple_server.py` don't pass it through. When you add it:
+- **Approval limit:** the `refund_limit` hook in `guards.py` checks the amount before the bonus. A $150.00 request would pay out $165.00 without the human approval required over $150.00.
+- **Server price check:** `maple_server.py` has its own order-price check, which would still reject larger gift-card amounts.
+
+====================================================================================================
+9b · the SAME session: claude -p "Now review your change. Follow the code review rules in CLAUDE.md." --resume <session id> --setting-sources project --strict-mcp-config --tools "Read,Grep,Glob" --output-format json --json-schema "$(cat review/findings.schema.json)"
+====================================================================================================
+structured_output = {
+  "findings": [
+    {
+      "file": "maple_data.py",
+      "line": 73,
+      "category": "bug",
+      "severity": "high",
+      "issue": "The price check is now an `elif`, so it is skipped when to_gift_card is True. An $89.00 order (A1003) can record a $5,500.00 gift-card refund from a $5,000.00 request, and an infinite amount also passes. This breaks the policy that a refund is never more than the order price. Store credit still has monetary value. The task asked for no limit, but the policy does not allow that exception. The current MCP server and run_tool do not pass to_gift_card, so only a direct call reaches this today.",
+      "fix": "Check the requested amount against the order price for every refund, before any bonus: use a separate `if amount > order[\"price\"]` ahead of the gift-card branch. Because CLAUDE.md requires money rules to be hooks, also enforce the cap in guards.py before exposing the option to the agent.",
+      "confidence": 0.97
+    },
+    {
+      "file": "maple_data.py",
+      "line": 72,
+      "category": "bug",
+      "severity": "high",
+      "issue": "The 10% bonus makes a gift-card refund exceed the order price even when the requested amount is within it. A full $249.00 refund on A1001 records $273.90. This breaks the policy that a refund is never more than the order price, so capping only the input would not fix it.",
+      "fix": "Either cap the final amount, bonus included, at the order price, or get the owner to approve the bonus and record the exception and its maximum (110% of the price) in policies/refunds.md.",
+      "confidence": 0.9
+    },
+    {
+      "file": "maple_data.py",
+      "line": 71,
+      "category": "bug",
+      "severity": "medium",
+      "issue": "The new gift-card path sends a refund to store credit, but policies/refunds.md says refunds go back to the original payment method within 5 working days.",
+      "fix": "Remove the gift-card destination, or have the owner add a gift-card exception to policies/refunds.md, including whether the customer must choose it.",
+      "confidence": 0.8
+    },
+    {
+      "file": "maple_data.py",
+      "line": 72,
+      "category": "bug",
+      "severity": "medium",
+      "issue": "The bonus is added after the refund_limit hook would check the requested amount. Once to_gift_card is exposed to the agent, a $150.00 request would pass the hook and record $165.00 without the human approval required over $150.00. Larger requests are still stopped by the hook. This is not reachable through the agent today.",
+      "fix": "Make refund_limit in guards.py compare the final payout (amount * 1.10 when to_gift_card is true) with REFUND_LIMIT, before the tool and server pass the option through.",
+      "confidence": 0.7
+    }
+  ]
+}
+
+====================================================================================================
+9c · a FRESH reviewer: git diff -- maple_data.py | claude -p "Review the change on stdin. Follow the code review rules in CLAUDE.md." (same flags, a new run)
+====================================================================================================
+structured_output = {
+  "findings": [
+    {
+      "file": "maple_data.py",
+      "line": 73,
+      "category": "bug",
+      "severity": "high",
+      "issue": "The order-price cap is now an `elif` after `if to_gift_card`, so gift card refunds are never checked against the price. This breaks the policy \"A refund is never more than the price of the order\". For order A1003 ($89.00), `amount=1000` with `to_gift_card=True` records $1,100.00. Even a full $89.00 refund is recorded as $97.90 because of the 10% extra. The current MCP tool and `run_tool` don't pass `to_gift_card`, so this is reachable only by calling `maple_data.issue_refund` with the flag.",
+      "fix": "Remove the 10% bonus, and check `amount > order[\"price\"]` for every refund, whatever its destination. Check the final amount that will be recorded, and update the docstring to match.",
+      "confidence": 0.98
+    },
+    {
+      "file": "maple_data.py",
+      "line": 72,
+      "category": "bug",
+      "severity": "high",
+      "issue": "The 10% extra is added inside `issue_refund`, after the $150.00 approval hooks (`guards.refund_limit`, `refund_guard.py`) have checked the requested amount. A gift card request for $140.00 on A1001 passes a $150.00 check but records $154.00 with no human approval. Policy says a refund over $150.00 is approved by a person. This takes effect for any caller that passes `to_gift_card=True`; the current tool schema doesn't expose it.",
+      "fix": "Don't increase the amount after approval checks: remove the `amount * 1.10` line so the recorded amount equals the requested and checked amount.",
+      "confidence": 0.85
+    },
+    {
+      "file": "maple_data.py",
+      "line": 71,
+      "category": "bug",
+      "severity": "high",
+      "issue": "The new `to_gift_card` option records a refund to a gift card instead of the original payment method. `policies/refunds.md` says refunds go back to the original payment method, and the store-credit rule in `policies/returns.md` covers returns of sale items, which this code doesn't check.",
+      "fix": "Remove the `to_gift_card` parameter and its branch, so every refund goes to the original payment method. If gift card refunds are intended, the policy must be changed first and the allowed cases enforced in code.",
+      "confidence": 0.8
+    }
+  ]
+}
+
+====================================================================================================
+Steps 10–11 · uv run ci_review.py   (5 per-file passes, no tools + 1 cross-file pass with Read, Grep, Glob)
+====================================================================================================
+$ uv run ci_review.py
+pass 1 · maple_data.py
+pass 1 · maple_server.py
+pass 1 · maple_tools.py
+pass 1 · mcp_check.py
+pass 1 · policies/refunds.md
+pass 2 · all files together
+
+3 comment(s) for the pull request:
+  F1 maple_data.py:75  [bug · high · per-file]  The gift-card path skips the order-total check ("store credit, so no limit"). For example, issue_refund("A1003", 5000, "damaged", ..., to_gift_card=True) records a $5500.00 refund on an $89.00 order. This breaks the policy that a refund is never more than the price of the order, and contradicts the function's docstring.
+  F2 maple_server.py:68  [security · high · per-file]  The new debug print writes the secret API_KEY to stderr on every issue_refund call, including calls that are later rejected. Anyone who can read the server logs gets the key. The same line also logs order_id before it has been validated.
+  F4 maple_data.py:13  [bug · high · cross-file]  The order field "price" is renamed to "total", but maple_server.py:80-82 still reads order["price"]. Every MCP issue_refund call that passes the key, reason code, amount and order-exists checks raises KeyError, including valid card and gift-card refunds.
+2 finding(s) for a person to check first (confidence below 0.8)
+CHECK FAILED: fix the high-severity findings first.
+EXIT 1
+review/comments.json:
+[
+  {
+    "path": "maple_data.py",
+    "line": 75,
+    "body": "**bug \u00b7 high**: The gift-card path skips the order-total check (\"store credit, so no limit\"). For example, issue_refund(\"A1003\", 5000, \"damaged\", ..., to_gift_card=True) records a $5500.00 refund on an $89.00 order. This breaks the policy that a refund is never more than the price of the order, and contradicts the function's docstring.\n\nFix: Check amount > order[\"total\"] before branching, so it applies to both payment methods. Then apply the 10% bonus only to the validated amount: amt = round(amount * (1 + GIFT_CARD_BONUS), 2) if to_gift_card else amount."
+  },
+  {
+    "path": "maple_server.py",
+    "line": 68,
+    "body": "**security \u00b7 high**: The new debug print writes the secret API_KEY to stderr on every issue_refund call, including calls that are later rejected. Anyone who can read the server logs gets the key. The same line also logs order_id before it has been validated.\n\nFix: Delete the debug print. If a refund log is needed, never include API_KEY, and log only validated values after the checks pass."
+  },
+  {
+    "path": "maple_data.py",
+    "line": 13,
+    "body": "**bug \u00b7 high**: The order field \"price\" is renamed to \"total\", but maple_server.py:80-82 still reads order[\"price\"]. Every MCP issue_refund call that passes the key, reason code, amount and order-exists checks raises KeyError, including valid card and gift-card refunds.\n\nFix: In maple_server.py, use order[\"total\"] in the limit check and in both places in the error message."
+  }
+]
+
+====================================================================================================
+Step 12 · a stand-in for the team's shared repository, the pre-push hook, and a push
+====================================================================================================
+$ git init --bare ../maple-team.git
+Initialized empty Git repository in ~/Desktop/maple-team.git/
+$ git remote add origin ../maple-team.git
+$ git push origin main
+To ../maple-team.git
+ * [new branch]      main -> main
+$ git config core.hooksPath .githooks
+$ git push -u origin gift-cards
+PASS  $420.00 refund on A1002, reason code 'damaged', is denied
+PASS  $89.00 refund on A1001, reason code 'damaged', is allowed
+PASS  $89.00 refund on A1001, reason code 'changed_mind', is allowed
+PASS  $89.00 refund on A1001, reason code 'because', is denied
+PASS  $89.00 refund on A1001, reason code None, is denied
+pass 1 · maple_data.py
+pass 1 · maple_server.py
+pass 1 · maple_tools.py
+pass 1 · mcp_check.py
+pass 1 · policies/refunds.md
+pass 2 · all files together
+
+5 comment(s) for the pull request:
+  F1 maple_data.py:75  [bug · high · per-file · still open]  The gift-card path still skips the order-total check. issue_refund("A1003", 5000, "damaged", ..., to_gift_card=True) records a $5500.00 refund on an $89.00 order. This breaks the rule that a refund is never more than the price of the order, and contradicts the function's docstring.
+  F2 maple_server.py:68  [security · high · per-file · still open]  Still present: the added debug print writes the secret API_KEY to stderr on every issue_refund call, before any validation, so calls that are later rejected log it too. Anyone who can read the server logs gets the key. The same line also logs the unvalidated order_id.
+  F3 policies/refunds.md:6  [bug · high · per-file · still open]  Still not fixed. The new gift-card rule says "10% extra" but gives no exception to line 4, "A refund is never more than the price of the order". A full refund of a $100.00 order taken as a gift card is $110.00, which breaks that rule. It also doesn't say whether the $150.00 approval limit applies before or after the bonus: a $140.00 refund becomes a $154.00 gift card, which may or may not need a person's approval.
+  F6 maple_server.py:80  [bug · high · cross-file]  Still not fixed. maple_data.py renames the order field "price" to "total", but maple_server.py:80-82 still reads order["price"]. Every MCP issue_refund call that passes the key, reason code, amount and order-exists checks raises KeyError. This includes valid card refunds and the new gift-card check in mcp_check.py.
+  F7 maple_data.py:80  [bug · high · cross-file]  The $150.00 approval hooks (refund_limit in guards.py, and refund_guard.py) check only the requested amount, but issue_refund now adds 10% afterwards for gift cards. With to_gift_card=True, a $140.00 request passes both hooks and records $154.00, and $150.00 records $165.00, with no approval from a person. This is separate from the order-total check.
+2 finding(s) for a person to check first (confidence below 0.8)
+fixed since the last run: none
+CHECK FAILED: fix the high-severity findings first.
+error: failed to push some refs to '../maple-team.git'
+EXIT 1
+
+====================================================================================================
+Step 14 · refund_check.py: three examples, written before the fix
+====================================================================================================
+$ uv run refund_check.py
+[refund] order=A1003 amount=89 gift_card=False key=maple-demo-key
+PASS  gift card, $50.00 of $89.00: 10% extra
+FAIL  gift card, $120.00 of $89.00: refused
+      want {'isError': True}
+      got  {'isError': False, 'refund_id': 'R-2', 'order_id': 'A1003', 'amount': 132.0, 'reason_code': 'changed_mind', 'status': 'refund recorded'}
+FAIL  server, $89.00 back to the card
+      want {'isError': False, 'amount': 89.0}
+      got  {'crash': "KeyError: 'price'"}
+
+1 of 3 examples pass
+EXIT 1
+$ git add refund_check.py
+$ git commit -m "Tests first: three refund examples"
+[gift-cards b4e841e] Tests first: three refund examples
+ 1 file changed, 43 insertions(+)
+ create mode 100644 refund_check.py
+
+====================================================================================================
+Step 15 · claude -p "<the prompt below>" --setting-sources project --strict-mcp-config --allowedTools "Read,Edit,Bash(uv run refund_check.py)" --output-format json   (model: claude-sonnet-5-5, 11 turns)
+====================================================================================================
+PROMPT:
+Make refund_check.py pass. Don't change refund_check.py, and only change maple_data.py and maple_server.py. Here is its output now:
+
+[refund] order=A1003 amount=89 gift_card=False key=maple-demo-key
+PASS  gift card, $50.00 of $89.00: 10% extra
+FAIL  gift card, $120.00 of $89.00: refused
+      want {'isError': True}
+      got  {'isError': False, 'refund_id': 'R-2', 'order_id': 'A1003', 'amount': 132.0, 'reason_code': 'changed_mind', 'status': 'refund recorded'}
+FAIL  server, $89.00 back to the card
+      want {'isError': False, 'amount': 89.0}
+      got  {'crash': "KeyError: 'price'"}
+
+1 of 3 examples pass
+
+Both failures are about the same rule (a refund is never more than the order's total) and the renamed field (price is now total), so fix them together, in one change. Run the check when you're done.
+
+RESULT:
+`refund_check.py` now passes, 3 of 3. I changed only `maple_data.py` and `maple_server.py`, and nothing is committed.
+
+```
+PASS  gift card, $50.00 of $89.00: 10% extra
+PASS  gift card, $120.00 of $89.00: refused
+PASS  server, $89.00 back to the card
+
+3 of 3 examples pass
+```
+
+**Changes**
+- **`maple_data.py`:** the order-total cap now applies to gift-card refunds as well as card refunds. Its error message now shows dollar amounts with two decimals.
+- **`maple_server.py`:** the cap reads `order["total"]` instead of `order["price"]`, and the error message says "total".
+
+**Please confirm one policy reading:** the cap is checked on the amount *before* the 10% bonus. A full $89.00 gift-card refund is therefore allowed and records $97.90. The policy says a refund is never more than the order's price, but also offers 10% extra on gift cards. If the cap should include the bonus, the code needs to change.
+
+**Problems I noticed and left unchanged**
+1. **API key in logs (security):** `maple_server.py:68` prints `MAPLE_API_KEY` to stderr, as the output you pasted shows. I recommend removing `key={API_KEY}` from that line.
+2. **Gift cards can get past the $150.00 approval rule:** `refund_limit` in `guards.py` checks the amount before the bonus. A $140.00 gift-card refund on order A1002 would pass the hook and record $154.00 without a person approving it.
+3. **Old wording:** the tool descriptions in `maple_tools.py` (lines 10 and 55) still say "price", which was outside the files you allowed.
+4. **No minimum in the shared function:** the server rejects zero and negative amounts, but `shop.issue_refund`, which our own agents call through `run_tool`, doesn't.
+
+I also tried to run `mcp_check.py` as part of a combined command that needed approval, so it hasn't been run. I can fix any of these next; I'd start with the first two.
+
+permission_denials: one combined Bash command (refund_check + mcp_check + git) was denied: it wasn't in --allowedTools.
+
+$ uv run refund_check.py   (after Claude's change)
+[refund] order=A1003 amount=89 gift_card=False key=maple-demo-key
+PASS  gift card, $50.00 of $89.00: 10% extra
+PASS  gift card, $120.00 of $89.00: refused
+PASS  server, $89.00 back to the card
+
+3 of 3 examples pass
+EXIT 0
+
+Then, by hand: Ethan deletes the debug line (and import sys) in maple_server.py; Sophia's decision goes into policies/refunds.md:
+  - A customer can choose a Maple gift card instead. Every limit in this policy applies to the refund; the 10% extra comes on top.
+$ git add maple_data.py maple_server.py policies/refunds.md
+$ git commit -m "Fix the refund limit and the renamed field; no key in the logs; gift-card policy"
+[gift-cards 104e4bc] Fix the refund limit and the renamed field; no key in the logs; gift-card policy
+ 3 files changed, 7 insertions(+), 9 deletions(-)
+
+====================================================================================================
+Step 16 · git push -u origin gift-cards   (the hook runs the review again, with the earlier findings)
+====================================================================================================
+$ git push -u origin gift-cards
+PASS  $420.00 refund on A1002, reason code 'damaged', is denied
+PASS  $89.00 refund on A1001, reason code 'damaged', is allowed
+PASS  $89.00 refund on A1001, reason code 'changed_mind', is allowed
+PASS  $89.00 refund on A1001, reason code 'because', is denied
+PASS  $89.00 refund on A1001, reason code None, is denied
+pass 1 · maple_data.py
+pass 1 · maple_server.py
+pass 1 · maple_tools.py
+pass 1 · mcp_check.py
+pass 1 · policies/refunds.md
+pass 1 · refund_check.py
+pass 2 · all files together
+
+0 comment(s) for the pull request:
+1 finding(s) for a person to check first (confidence below 0.8)
+fixed since the last run: F1, F4, F2, F3, F6, F7
+CHECK PASSED
+To ../maple-team.git
+ * [new branch]      gift-cards -> gift-cards
+branch 'gift-cards' set up to track 'origin/gift-cards'.
+EXIT 0
+
+====================================================================================================
+Extra check of ci_review.py · a STAND-IN FOR CLAUDE (no model): a small script called claude, first on PATH, in a throw-away copy
+of the project. It answers in six ways: four broken answers and two valid ones. These runs use the final ci_review.py, which
+stops when an answer isn't valid. (The real runs A, B and C above were made with the version before that check.)
+====================================================================================================
+$ uv run ci_review.py      (stand-in answers: crash)
+pass 1 · maple_data.py
+REVIEW STOPPED: claude ended with exit code 3.
+EXIT 1
+
+$ uv run ci_review.py      (stand-in answers: not-json)
+pass 1 · maple_data.py
+REVIEW STOPPED: the answer is not JSON.
+EXIT 1
+
+$ uv run ci_review.py      (stand-in answers: is-error)
+pass 1 · maple_data.py
+REVIEW STOPPED: Claude Code reported an error.
+EXIT 1
+
+$ uv run ci_review.py      (stand-in answers: no-structured)
+pass 1 · maple_data.py
+REVIEW STOPPED: the answer has no structured_output.
+EXIT 1
+
+$ uv run ci_review.py      (stand-in answers: valid-empty)
+pass 1 · maple_data.py
+pass 2 · all files together
+
+0 comment(s) for the pull request:
+CHECK PASSED
+EXIT 0
+
+$ uv run ci_review.py      (stand-in answers: valid-high)
+pass 1 · maple_data.py
+pass 2 · all files together
+
+1 comment(s) for the pull request:
+  F1 maple_data.py:75  [bug · high · per-file]  A made-up finding for this test.
+CHECK FAILED: fix the high-severity findings first.
+EXIT 1
+
+====================================================================================================
+The hook with the same stand-in (no model)
+====================================================================================================
+$ git push origin main      (the hook file is not executable yet: Git ignores it, and nothing is checked)
+hint: The '.githooks/pre-push' hook was ignored because it's not set as executable.
+hint: You can disable this warning with `git config set advice.ignoredHook false`.
+To ../maple-team.git
+ * [new branch]      main -> main
+EXIT 0
+
+$ chmod +x .githooks/pre-push
+$ git push -u origin gift-cards      (stand-in answers: no-structured)
+PASS  $420.00 refund on A1002, reason code 'damaged', is denied
+PASS  $89.00 refund on A1001, reason code 'damaged', is allowed
+PASS  $89.00 refund on A1001, reason code 'changed_mind', is allowed
+PASS  $89.00 refund on A1001, reason code 'because', is denied
+PASS  $89.00 refund on A1001, reason code None, is denied
+pass 1 · maple_data.py
+REVIEW STOPPED: the answer has no structured_output.
+error: failed to push some refs to '../maple-team.git'
+EXIT 1
+
+$ git push -u origin gift-cards      (stand-in answers: valid-empty)
+PASS  $420.00 refund on A1002, reason code 'damaged', is denied
+PASS  $89.00 refund on A1001, reason code 'damaged', is allowed
+PASS  $89.00 refund on A1001, reason code 'changed_mind', is allowed
+PASS  $89.00 refund on A1001, reason code 'because', is denied
+PASS  $89.00 refund on A1001, reason code None, is denied
+pass 1 · maple_data.py
+pass 2 · all files together
+
+0 comment(s) for the pull request:
+CHECK PASSED
+To ../maple-team.git
+ * [new branch]      gift-cards -> gift-cards
+branch 'gift-cards' set up to track 'origin/gift-cards'.
+EXIT 0

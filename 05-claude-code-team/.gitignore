@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Maple's handoff queue (written when you run the agent)
+handoffs.jsonl
+
+# Personal Claude Code files: never committed
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/instructions.log

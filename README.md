@@ -20,8 +20,8 @@ Agent SDK examples run on a normal Claude Pro or Max plan login.
 | 2 | [Tools Claude picks correctly](https://youtu.be/5dw-6QkWa2Q) (tool descriptions, tool_choice, 4 vs 18 tools, built-in tools) | [02-tool-design](02-tool-design) |
 | 3 | [Your own MCP server](https://youtu.be/fOke0ejFngk) (an MCP server in Python, .mcp.json with environment variables, structured errors, resources) | [03-mcp-server](03-mcp-server) |
 | 4 | [Rules the agent can't break](https://youtu.be/hvYohmZGsX0) (Agent SDK and Claude Code hooks, verify before a refund, handoff to a human) | [04-hooks](04-hooks) |
-| 5 | Claude Code for a team (CLAUDE.md, rules, commands, skills) | coming soon |
-| 6 | Claude Code in CI | coming soon |
+| 5 | [Claude Code for a team (CLAUDE.md, rules, commands, skills)](https://youtu.be/S2qLwdo0eRo) | [05-claude-code-team](05-claude-code-team) |
+| 6 | Claude Code in CI | [06-claude-code-ci](06-claude-code-ci) |
 | 7 | Structured data extraction | coming soon |
 | 8 | A multi-agent research team | coming soon |
 | 9 | Context and sessions | coming soon |
