@@ -1,0 +1,14 @@
+{
+  "email-1": {"order_id": "A1003", "reason_code": "damaged", "condition": "damaged", "purchased_on": "2026-09-14", "refund_to": "original_payment", "stated_total": 89.0},
+  "email-2": {"order_id": "A1002", "reason_code": "changed_mind", "condition": "unused", "purchased_on": null, "refund_to": null, "stated_total": 140.0},
+  "email-3": {"order_id": null, "reason_code": "late", "condition": "unused", "purchased_on": null, "refund_to": "gift_card", "stated_total": null},
+  "slip-1": {"order_id": "A1001", "reason_code": "changed_mind", "condition": "unused", "purchased_on": "2026-08-30", "refund_to": "original_payment", "stated_total": 249.0},
+  "slip-2": {"order_id": "A1009", "reason_code": "changed_mind", "condition": "unused", "purchased_on": "2026-09-02", "refund_to": "original_payment", "stated_total": 60.0},
+  "slip-3": {"order_id": "A1007", "reason_code": "unclear", "condition": "damaged", "purchased_on": null, "refund_to": null, "stated_total": 64.0},
+  "slip-4": {"order_id": "A1010", "reason_code": "other", "condition": "damaged", "purchased_on": "2026-09-21", "refund_to": "gift_card", "stated_total": 35.0},
+  "note-1": {"order_id": "A1006", "reason_code": "damaged", "condition": "damaged", "purchased_on": null, "refund_to": "original_payment", "stated_total": 59.0},
+  "note-2": {"order_id": "A1008", "reason_code": "wrong_item", "condition": "unused", "purchased_on": "2026-09-09", "refund_to": "original_payment", "stated_total": 118.0},
+  "note-3": {"order_id": null, "reason_code": "unclear", "condition": "unclear", "purchased_on": null, "refund_to": null, "stated_total": null},
+  "note-4": {"order_id": "A1011", "reason_code": "changed_mind", "condition": "used", "purchased_on": null, "refund_to": "gift_card", "stated_total": null},
+  "email-4": {"not_a_return": true}
+}

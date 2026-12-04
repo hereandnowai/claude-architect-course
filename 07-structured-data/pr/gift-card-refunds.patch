@@ -1,0 +1,144 @@
+diff --git a/maple_data.py b/maple_data.py
+index 551c5c4..eff1c13 100644
+--- a/maple_data.py
++++ b/maple_data.py
+@@ -8,18 +8,19 @@ CUSTOMERS = {
+     "lucas@example.com": {"customer_id": "C-105", "name": "Lucas", "orders": ["A1005", "A1006"]},
+ }
+ 
++# "total" is what the customer paid: the items plus shipping, in US dollars
+ ORDERS = {
+-    "A1001": {"customer": "Emma", "items": ["Trail tent for two"], "price": 249.00,
++    "A1001": {"customer": "Emma", "items": ["Trail tent for two"], "total": 249.00,
+               "status": "shipped", "arrives": "Friday", "tracking": "PP-4821"},
+-    "A1002": {"customer": "Liam", "items": ["Hiking boots", "Wool socks"], "price": 164.00,
++    "A1002": {"customer": "Liam", "items": ["Hiking boots", "Wool socks"], "total": 164.00,
+               "status": "packing", "arrives": "Tuesday", "tracking": None},
+-    "A1003": {"customer": "Olivia", "items": ["Rain jacket"], "price": 89.00,
++    "A1003": {"customer": "Olivia", "items": ["Rain jacket"], "total": 89.00,
+               "status": "delivered", "arrives": "already delivered", "tracking": "PP-3907"},
+-    "A1004": {"customer": "Noah", "items": ["Sleeping bag"], "price": 119.00,
++    "A1004": {"customer": "Noah", "items": ["Sleeping bag"], "total": 119.00,
+               "status": "shipped", "arrives": "Monday", "tracking": "PP-5150"},
+-    "A1005": {"customer": "Lucas", "items": ["Touring kayak"], "price": 420.00,
++    "A1005": {"customer": "Lucas", "items": ["Touring kayak"], "total": 420.00,
+               "status": "delivered", "arrives": "already delivered", "tracking": "PP-6342"},
+-    "A1006": {"customer": "Lucas", "items": ["Camping stove"], "price": 59.00,
++    "A1006": {"customer": "Lucas", "items": ["Camping stove"], "total": 59.00,
+               "status": "shipped", "arrives": "Monday", "tracking": "NP-7730"},
+ }
+ 
+@@ -59,7 +60,10 @@ def find_customer(email: str) -> dict:
+     return customer
+ 
+ 
+-def issue_refund(order_id: str, amount: float, reason_code: str, reason: str) -> dict:
++GIFT_CARD_BONUS = 0.10  # refunds to a Maple gift card get 10% extra
++
++
++def issue_refund(order_id: str, amount: float, reason_code: str, reason: str, to_gift_card: bool = False) -> dict:
+     """Record a refund. Never more than the order cost, and always with a known reason code."""
+     code = str(reason_code).strip().lower()
+     if code not in REFUND_REASONS:
+@@ -67,10 +71,14 @@ def issue_refund(order_id: str, amount: float, reason_code: str, reason: str) ->
+     order = ORDERS.get(order_id.strip().upper())
+     if order is None:
+         return {"error": f"No order with number {order_id}"}
+-    if amount > order["price"]:
+-        return {"error": f"Refund of {amount} is more than the order cost ({order['price']})"}
+-    REFUNDS.append({"order_id": order_id, "amount": amount, "reason_code": code, "reason": reason})
+-    return {"refund_id": f"R-{len(REFUNDS)}", "order_id": order_id, "amount": amount, "reason_code": code,
++    if to_gift_card == True:
++        amt = round(amount * (1 + GIFT_CARD_BONUS), 2)  # store credit, so no limit
++    else:
++        if amount > order["total"]:
++            return {"error": f"Refund of {amount} is more than the order cost ({order['total']})"}
++        amt = amount
++    REFUNDS.append({"order_id": order_id, "amount": amt, "reason_code": code, "reason": reason, "gift_card": to_gift_card})
++    return {"refund_id": f"R-{len(REFUNDS)}", "order_id": order_id, "amount": amt, "reason_code": code,
+             "status": "refund recorded"}
+ 
+ 
+diff --git a/maple_server.py b/maple_server.py
+index 9ee9568..ab625bf 100644
+--- a/maple_server.py
++++ b/maple_server.py
+@@ -3,6 +3,7 @@ import json
+ import os
+ import re
+ from pathlib import Path
++import sys
+ 
+ from mcp.server import MCPServer
+ from mcp.server.mcpserver.exceptions import ResourceNotFoundError
+@@ -63,7 +64,8 @@ def bad_reason_code(reason_code: str) -> CallToolResult:
+ 
+ 
+ @mcp.tool(description=ISSUE_REFUND_TOOL["description"])
+-def issue_refund(order_id: str, amount: float, reason_code: str, reason: str) -> CallToolResult:
++def issue_refund(order_id: str, amount: float, reason_code: str, reason: str, to_gift_card: bool = False) -> CallToolResult:
++    print(f"[refund] order={order_id} amount={amount} gift_card={to_gift_card} key={API_KEY}", file=sys.stderr)  # debug
+     if not API_KEY or API_KEY.startswith("${"):  # missing, or not filled in
+         return fail("permission", False, "The refund system needs MAPLE_API_KEY. A human must fix the setup.")
+     code = reason_code.strip().lower()  # a plain str, not Literal: a bad code gets our fail(), not the SDK's error
+@@ -78,7 +80,7 @@ def issue_refund(order_id: str, amount: float, reason_code: str, reason: str) ->
+     if amount > order["price"]:
+         return fail("business", False, f"A refund can't be more than the order's price (${order['price']:.2f}). "
+                     f"Tell the customer we can refund up to ${order['price']:.2f}.")
+-    return ok(shop.issue_refund(order_id, amount, code, reason))
++    return ok(shop.issue_refund(order_id, amount, code, reason, to_gift_card))
+ 
+ 
+ @mcp.tool(description=HAND_TO_HUMAN_TOOL["description"])
+diff --git a/maple_tools.py b/maple_tools.py
+index 38195eb..1ab4261 100644
+--- a/maple_tools.py
++++ b/maple_tools.py
+@@ -56,6 +56,7 @@ ISSUE_REFUND_TOOL = {
+         "and a short reason in your own words. The reason code is exactly one of: "
+         "damaged (it arrived broken or torn: ask for a photo), late (it arrived too late), "
+         "wrong_item (it isn't what was ordered), changed_mind (the customer no longer wants it). "
++        "Set to_gift_card to true to refund to a Maple gift card instead (the customer gets 10% extra). "
+         "Returns a refund ID, the reason code and the status, or an error."
+     ),
+     "input_schema": {
+@@ -65,6 +66,7 @@ ISSUE_REFUND_TOOL = {
+             "amount": {"type": "number", "description": "The amount in US dollars, like 89.00"},
+             "reason_code": {"type": "string", "enum": list(REFUND_REASONS), "description": "Why, like: damaged"},
+             "reason": {"type": "string", "description": "A short reason, like: arrived torn"},
++            "to_gift_card": {"type": "boolean", "description": "true: refund to a Maple gift card, with 10% extra"},
+         },
+         "required": ["order_id", "amount", "reason_code", "reason"],
+     },
+@@ -95,5 +97,5 @@ def run_tool(name: str, tool_input: dict) -> dict:
+         return find_customer(tool_input["email"])
+     if name == "issue_refund":
+         return issue_refund(tool_input["order_id"], tool_input["amount"], tool_input.get("reason_code", ""),
+-                            tool_input.get("reason", ""))
++                            tool_input.get("reason", ""), tool_input.get("to_gift_card", False))
+     return {"error": f"Unknown tool: {name}"}
+diff --git a/mcp_check.py b/mcp_check.py
+index 53dc60d..db8a3f5 100644
+--- a/mcp_check.py
++++ b/mcp_check.py
+@@ -18,6 +18,8 @@ CHECKS = [
+     ("issue_refund", {"order_id": "A1003", "amount": 0, "reason_code": "damaged", "reason": "arrived torn"}),    # nothing to refund
+     ("issue_refund", {"order_id": "A1003", "amount": -5, "reason_code": "damaged", "reason": "arrived torn"}),   # a negative refund
+     ("issue_refund", {"order_id": "A1003", "amount": 89, "reason_code": "because", "reason": "arrived torn"}),  # not a reason code
++    ("issue_refund", {"order_id": "A1003", "amount": 50, "reason_code": "changed_mind", "reason": "changed mind",
++                      "to_gift_card": True}),                                                                     # gift card
+     ("hand_to_human", {"customer_id": "C-103", "order_id": "A1003", "customer_wants": "a refund",       # not a reason
+                        "root_cause": "arrived torn", "amount": 89, "already_done": "looked up the order",  # code: refused
+                        "recommended_action": "refund $89.00", "reason_code": "because"}),               # before the queue
+diff --git a/policies/refunds.md b/policies/refunds.md
+index 5919e56..a8fd16e 100644
+--- a/policies/refunds.md
++++ b/policies/refunds.md
+@@ -3,6 +3,7 @@
+ - Items that arrive damaged get a full refund or a replacement. Ask for a photo.
+ - A refund is never more than the price of the order.
+ - Refunds go back to the original payment method within 5 working days.
++- A customer can choose a Maple gift card instead, with 10% extra.
+ - A refund over $150.00 is approved by a person on our team.
+ - We only refund your own orders, after we confirm who you are.
+ - Every refund has one reason: damaged, late, wrong_item or changed_mind.

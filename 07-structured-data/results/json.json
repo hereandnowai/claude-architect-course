@@ -1,0 +1,277 @@
+[
+ {
+  "form": "email-1",
+  "tool": "json",
+  "record": {
+   "order_id": "A1003",
+   "items": [
+    {
+     "name": "Rain jacket",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "damaged",
+   "condition": "damaged",
+   "purchased_on": "2026-09-14",
+   "refund_to": "original_payment",
+   "stated_total": 89
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "email-2",
+  "tool": "json",
+  "record": {
+   "order_id": "1002",
+   "items": [
+    {
+     "name": "Hiking boots",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "changed_mind",
+   "condition": "used",
+   "purchased_on": "",
+   "refund_to": "original_payment",
+   "stated_total": 140
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "email-3",
+  "tool": "json",
+  "record": {
+   "order_id": "",
+   "items": [
+    {
+     "name": "Headlamp",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "late",
+   "condition": "unused",
+   "purchased_on": "",
+   "refund_to": "gift_card",
+   "stated_total": 0
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "email-4",
+  "tool": "json",
+  "record": {
+   "order_id": "A1004",
+   "items": [],
+   "reason_code": "changed_mind",
+   "condition": "unused",
+   "purchased_on": "UNKNOWN",
+   "refund_to": "original_payment",
+   "stated_total": 0
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-1",
+  "tool": "json",
+  "record": {
+   "order_id": "A10O6",
+   "items": [
+    {
+     "name": "Camping stove",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "damaged",
+   "condition": "damaged",
+   "purchased_on": "",
+   "refund_to": "original_payment",
+   "stated_total": 59
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-2",
+  "tool": "json",
+  "record": {
+   "order_id": "A-1008",
+   "items": [
+    {
+     "name": "Boots (left foot, mismatched pair)",
+     "quantity": 2
+    }
+   ],
+   "reason_code": "wrong_item",
+   "condition": "unused",
+   "purchased_on": "2026-09-09",
+   "refund_to": "original_payment",
+   "stated_total": 118
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-3",
+  "tool": "json",
+  "record": {
+   "order_id": "",
+   "items": [
+    {
+     "name": "Lamp",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "damaged",
+   "condition": "damaged",
+   "purchased_on": "",
+   "refund_to": "original_payment",
+   "stated_total": 0
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-4",
+  "tool": "json",
+  "record": {
+   "order_id": "A1011",
+   "items": [
+    {
+     "name": "Sleeping pad",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "changed_mind",
+   "condition": "used",
+   "purchased_on": "",
+   "refund_to": "gift_card",
+   "stated_total": 0
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "slip-1",
+  "tool": "json",
+  "record": {
+   "order_id": "A1001",
+   "items": [
+    {
+     "name": "Trail tent for two",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "changed_mind",
+   "condition": "unused",
+   "purchased_on": "2026-08-30",
+   "refund_to": "original_payment",
+   "stated_total": 249
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "slip-2",
+  "tool": "json",
+  "record": {
+   "order_id": "A1009",
+   "items": [
+    {
+     "name": "Tent pegs (set)",
+     "quantity": 2
+    },
+    {
+     "name": "Camping mug",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "changed_mind",
+   "condition": "unused",
+   "purchased_on": "2026-09-02",
+   "refund_to": "original_payment",
+   "stated_total": 60
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "slip-3",
+  "tool": "json",
+  "record": {
+   "order_id": "A1007",
+   "items": [
+    {
+     "name": "Trail vest",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "changed_mind",
+   "condition": "damaged",
+   "purchased_on": "",
+   "refund_to": "original_payment",
+   "stated_total": 64
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "slip-4",
+  "tool": "json",
+  "record": {
+   "order_id": "A1010",
+   "items": [
+    {
+     "name": "Dry bag",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "damaged",
+   "condition": "damaged",
+   "purchased_on": "2026-09-21",
+   "refund_to": "gift_card",
+   "stated_total": 35
+  },
+  "text": "",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ }
+]

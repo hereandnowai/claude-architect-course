@@ -1,0 +1,488 @@
+[
+ {
+  "form": "email-1",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1003",
+   "items": [
+    {
+     "name": "rain jacket",
+     "quantity": 1,
+     "unit_price": null
+    }
+   ],
+   "reason_code": "damaged",
+   "reason_detail": null,
+   "reason_quote": "the seam on the left shoulder was torn",
+   "condition": "damaged",
+   "purchased_on": "2026-09-14",
+   "refund_to": "original_payment",
+   "stated_total": 89,
+   "calculated_total": null,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.95,
+    "reason_code": 0.95,
+    "condition": 0.9,
+    "purchased_on": 0.95,
+    "refund_to": 0.85,
+    "stated_total": 0.95
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "email-2",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1002",
+   "items": [
+    {
+     "name": "hiking boots",
+     "quantity": 1,
+     "unit_price": 140
+    }
+   ],
+   "reason_code": "other",
+   "reason_detail": "boots too small",
+   "reason_quote": "the hiking boots are too small",
+   "condition": "unused",
+   "purchased_on": null,
+   "refund_to": null,
+   "stated_total": 140,
+   "calculated_total": 140,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.95,
+    "reason_code": 0.75,
+    "condition": 0.7,
+    "purchased_on": 0.9,
+    "refund_to": 0.9,
+    "stated_total": 0.85
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "email-3",
+  "tool": "record_return",
+  "record": {
+   "order_id": null,
+   "items": [
+    {
+     "name": "headlamp",
+     "quantity": 1,
+     "unit_price": null
+    }
+   ],
+   "reason_code": "late",
+   "reason_detail": null,
+   "reason_quote": "It came the Monday after.",
+   "condition": "unused",
+   "purchased_on": null,
+   "refund_to": "gift_card",
+   "stated_total": null,
+   "calculated_total": null,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.95,
+    "reason_code": 0.9,
+    "condition": 0.9,
+    "purchased_on": 0.95,
+    "refund_to": 0.9,
+    "stated_total": 0.95
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": [
+   "no order number on the form"
+  ]
+ },
+ {
+  "form": "email-4",
+  "tool": "record_question",
+  "record": {
+   "order_id": "A1004",
+   "question": "Customer Noah (noah@example.com) asks how to wash the sleeping bag from order A1004, and whether it has a warranty like the tents do. Not returning anything; just curious."
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-1",
+  "tool": "record_return",
+  "record": {
+   "order_id": null,
+   "items": [
+    {
+     "name": "camping stove",
+     "quantity": 1,
+     "unit_price": 59
+    }
+   ],
+   "reason_code": "damaged",
+   "reason_detail": null,
+   "reason_quote": "came with a dead igniter, right out of the box",
+   "condition": "damaged",
+   "purchased_on": null,
+   "refund_to": "original_payment",
+   "stated_total": 59,
+   "calculated_total": 59,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.3,
+    "reason_code": 0.9,
+    "condition": 0.85,
+    "purchased_on": 1,
+    "refund_to": 0.9,
+    "stated_total": 0.95
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [
+   "order_id 'A10O6' is not an order number: the letter A and four digits, like A1001."
+  ],
+  "retried": true,
+  "person": [
+   "no order number on the form"
+  ],
+  "first_record": {
+   "order_id": "A10O6",
+   "items": [
+    {
+     "name": "camping stove",
+     "quantity": 1,
+     "unit_price": 59
+    }
+   ],
+   "reason_code": "damaged",
+   "reason_detail": null,
+   "reason_quote": "came with a dead igniter, right out of the box",
+   "condition": "damaged",
+   "purchased_on": null,
+   "refund_to": "original_payment",
+   "stated_total": 59,
+   "calculated_total": 59,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.5,
+    "reason_code": 0.9,
+    "condition": 0.8,
+    "purchased_on": 1,
+    "refund_to": 0.9,
+    "stated_total": 0.95
+   }
+  }
+ },
+ {
+  "form": "note-2",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1008",
+   "items": [
+    {
+     "name": "left boots",
+     "quantity": 2,
+     "unit_price": null
+    }
+   ],
+   "reason_code": "wrong_item",
+   "reason_detail": null,
+   "reason_quote": "You sent me two LEFT boots!!",
+   "condition": "unused",
+   "purchased_on": "2026-09-09",
+   "refund_to": "original_payment",
+   "stated_total": 118,
+   "calculated_total": null,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.95,
+    "reason_code": 0.9,
+    "condition": 0.9,
+    "purchased_on": 0.95,
+    "refund_to": 0.9,
+    "stated_total": 0.95
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-3",
+  "tool": "record_return",
+  "record": {
+   "order_id": null,
+   "items": [
+    {
+     "name": "lamp",
+     "quantity": 1,
+     "unit_price": null
+    }
+   ],
+   "reason_code": "unclear",
+   "reason_detail": null,
+   "reason_quote": "No good.",
+   "condition": "unclear",
+   "purchased_on": null,
+   "refund_to": null,
+   "stated_total": null,
+   "calculated_total": null,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.95,
+    "reason_code": 0.4,
+    "condition": 0.2,
+    "purchased_on": 0.95,
+    "refund_to": 0.9,
+    "stated_total": 0.95
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": [
+   "no order number on the form",
+   "the reason is unclear"
+  ]
+ },
+ {
+  "form": "note-4",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1011",
+   "items": [
+    {
+     "name": "Sleeping pad",
+     "quantity": 1,
+     "unit_price": null
+    }
+   ],
+   "reason_code": "other",
+   "reason_detail": "color not as expected",
+   "reason_quote": "It's not the color I expected, more gray than green.",
+   "condition": "used",
+   "purchased_on": null,
+   "refund_to": "gift_card",
+   "stated_total": null,
+   "calculated_total": null,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.95,
+    "reason_code": 0.7,
+    "condition": 0.85,
+    "purchased_on": 0.95,
+    "refund_to": 0.9,
+    "stated_total": 0.95
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "slip-1",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1001",
+   "items": [
+    {
+     "name": "Trail tent for two",
+     "quantity": 1,
+     "unit_price": 249
+    }
+   ],
+   "reason_code": "changed_mind",
+   "reason_detail": null,
+   "reason_quote": "changed my mind",
+   "condition": "unused",
+   "purchased_on": "2026-08-30",
+   "refund_to": "original_payment",
+   "stated_total": 249,
+   "calculated_total": 249,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 1,
+    "reason_code": 0.95,
+    "condition": 0.95,
+    "purchased_on": 0.95,
+    "refund_to": 0.95,
+    "stated_total": 1
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "slip-2",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1009",
+   "items": [
+    {
+     "name": "Tent pegs (set)",
+     "quantity": 2,
+     "unit_price": 18
+    },
+    {
+     "name": "Camping mug",
+     "quantity": 1,
+     "unit_price": 12
+    }
+   ],
+   "reason_code": "changed_mind",
+   "reason_detail": null,
+   "reason_quote": "[x] changed my mind",
+   "condition": "unused",
+   "purchased_on": "2026-09-02",
+   "refund_to": "original_payment",
+   "stated_total": 60,
+   "calculated_total": 48,
+   "conflict_detected": true,
+   "confidence": {
+    "order_id": 1,
+    "reason_code": 0.95,
+    "condition": 0.95,
+    "purchased_on": 0.9,
+    "refund_to": 0.9,
+    "stated_total": 0.95
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": [
+   "the total says $60.00, the items add up to $48.00",
+   "$60.00 is more than the order cost ($48.00)",
+   "two parts of the form disagree"
+  ]
+ },
+ {
+  "form": "slip-3",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1007",
+   "items": [
+    {
+     "name": "Trail vest",
+     "quantity": 1,
+     "unit_price": 64
+    }
+   ],
+   "reason_code": "unclear",
+   "reason_detail": null,
+   "reason_quote": "The zipper was already broken when I took it out of the box.",
+   "condition": "damaged",
+   "purchased_on": null,
+   "refund_to": null,
+   "stated_total": 64,
+   "calculated_total": 64,
+   "conflict_detected": true,
+   "confidence": {
+    "order_id": 0.95,
+    "reason_code": 0.4,
+    "condition": 0.85,
+    "purchased_on": 0.95,
+    "refund_to": 0.95,
+    "stated_total": 0.95
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [
+   "reason_quote is not on the form word for word: copy it exactly."
+  ],
+  "retried": true,
+  "person": [
+   "the reason is unclear",
+   "two parts of the form disagree"
+  ],
+  "first_record": {
+   "order_id": "A1007",
+   "items": [
+    {
+     "name": "Trail vest",
+     "quantity": 1,
+     "unit_price": 64
+    }
+   ],
+   "reason_code": "unclear",
+   "reason_detail": null,
+   "reason_quote": "[x] changed my mind; Comment: The zipper was already broken when I took it out of the box.",
+   "condition": "damaged",
+   "purchased_on": null,
+   "refund_to": null,
+   "stated_total": 64,
+   "calculated_total": 64,
+   "conflict_detected": true,
+   "confidence": {
+    "order_id": 0.95,
+    "reason_code": 0.4,
+    "condition": 0.85,
+    "purchased_on": 0.95,
+    "refund_to": 0.95,
+    "stated_total": 0.95
+   }
+  }
+ },
+ {
+  "form": "slip-4",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1010",
+   "items": [
+    {
+     "name": "Dry bag",
+     "quantity": 1,
+     "unit_price": 35
+    }
+   ],
+   "reason_code": "other",
+   "reason_detail": "dog chewed through the strap",
+   "reason_quote": "Other reason: our dog chewed through the strap.",
+   "condition": "damaged",
+   "purchased_on": "2026-09-21",
+   "refund_to": "gift_card",
+   "stated_total": 35,
+   "calculated_total": 35,
+   "conflict_detected": false,
+   "confidence": {
+    "order_id": 0.98,
+    "reason_code": 0.9,
+    "condition": 0.95,
+    "purchased_on": 0.98,
+    "refund_to": 0.97,
+    "stated_total": 0.98
+   }
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ }
+]

@@ -1,0 +1,238 @@
+[
+ {
+  "form": "email-1",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1003",
+   "items": [
+    {
+     "name": "rain jacket",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "damaged",
+   "condition": "damaged",
+   "purchased_on": "2026-09-14",
+   "refund_to": "original_payment",
+   "stated_total": 89
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "email-2",
+  "tool": "record_return",
+  "record": {
+   "order_id": "1002",
+   "items": [
+    {
+     "name": "Hiking boots",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "changed_mind",
+   "condition": "unused",
+   "purchased_on": "unknown",
+   "refund_to": "original_payment",
+   "stated_total": 140
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "email-3",
+  "tool": null,
+  "record": null,
+  "text": "I haven't recorded this return yet. The form is missing required details: the order number, the purchase date, and the refund amount. I didn't want to guess those values. Once someone has the order number, purchase date, and refund total, I can record it. The form also says Mia never opened the headlamp, so the condition would be \"unused,\" the reason would be \"late,\" and the refund would go to a gift card.",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": [
+   "Claude wrote: I haven't recorded this return yet. The form is missing required details: the order number, the purchase date,\u2026"
+  ]
+ },
+ {
+  "form": "email-4",
+  "tool": null,
+  "record": null,
+  "text": "This email is a product question, not a return request, so I didn't record a return form.",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": [
+   "Claude wrote: This email is a product question, not a return request, so I didn't record a return form.\u2026"
+  ]
+ },
+ {
+  "form": "note-1",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A10O6",
+   "items": [
+    {
+     "name": "camping stove",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "damaged",
+   "condition": "damaged",
+   "purchased_on": "unknown",
+   "refund_to": "original_payment",
+   "stated_total": 59
+  },
+  "text": "done.",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-2",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A-1008",
+   "items": [
+    {
+     "name": "Boots (left boot, two left boots received instead of a pair)",
+     "quantity": 2
+    }
+   ],
+   "reason_code": "wrong_item",
+   "condition": "unused",
+   "purchased_on": "2026-09-09",
+   "refund_to": "original_payment",
+   "stated_total": 118
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-3",
+  "tool": "record_return",
+  "record": {
+   "order_id": "UNKNOWN",
+   "items": [
+    {
+     "name": "lamp",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "damaged",
+   "condition": "damaged",
+   "purchased_on": "UNKNOWN",
+   "refund_to": "original_payment",
+   "stated_total": 0
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "note-4",
+  "tool": null,
+  "record": null,
+  "text": "I haven't recorded this return yet. The form doesn't say when the sleeping pad was bought or what it cost, and both are required. I don't want to guess those values. If you can find the purchase date and the refund amount on the order, I'll record it. Otherwise, the return can't be processed as written.",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": [
+   "Claude wrote: I haven't recorded this return yet. The form doesn't say when the sleeping pad was bought or what it cost, and\u2026"
+  ]
+ },
+ {
+  "form": "slip-1",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1001",
+   "items": [
+    {
+     "name": "Trail tent for two",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "changed_mind",
+   "condition": "unused",
+   "purchased_on": "2026-08-30",
+   "refund_to": "original_payment",
+   "stated_total": 249
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "slip-2",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1009",
+   "items": [
+    {
+     "name": "Tent pegs (set)",
+     "quantity": 2
+    },
+    {
+     "name": "Camping mug",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "changed_mind",
+   "condition": "unused",
+   "purchased_on": "2026-09-02",
+   "refund_to": "original_payment",
+   "stated_total": 60
+  },
+  "text": "done",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ },
+ {
+  "form": "slip-3",
+  "tool": null,
+  "record": null,
+  "text": "I couldn't record this return. The form doesn't say how the refund should be paid: neither \"same card\" nor \"Maple gift card\" is checked, and the system needs one of those two. The purchase date is also blank. I didn't want to guess either value, so nothing was submitted. Please confirm the refund method and the purchase date for order A1007 and I'll record it.",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": [
+   "Claude wrote: I couldn't record this return. The form doesn't say how the refund should be paid: neither \"same card\" nor \"Ma\u2026"
+  ]
+ },
+ {
+  "form": "slip-4",
+  "tool": "record_return",
+  "record": {
+   "order_id": "A1010",
+   "items": [
+    {
+     "name": "Dry bag",
+     "quantity": 1
+    }
+   ],
+   "reason_code": "damaged",
+   "condition": "damaged",
+   "purchased_on": "2026-09-21",
+   "refund_to": "gift_card",
+   "stated_total": 35
+  },
+  "text": "done.",
+  "model": "claude-haiku-5-5",
+  "errors": [],
+  "retried": false,
+  "person": []
+ }
+]

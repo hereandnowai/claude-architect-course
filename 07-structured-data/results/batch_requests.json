@@ -1,0 +1,2534 @@
+[
+ {
+  "custom_id": "email-1",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\nFrom: olivia@example.com\nSubject: Return, order A1003\n\nHi Maple team,\nI bought the rain jacket on September 14, 2026. When I opened the parcel, the seam on the left\nshoulder was torn. Please refund the $89.00 to my credit card.\nThanks, Olivia\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "email-2",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\nFrom: liam@example.com\nSubject: boots too small\n\nHello, about my order 1002: the hiking boots are too small. I only tried them on inside, so they're\nlike new. I'd like to send back just the boots, they were $140. The socks are great, I'm keeping those.\nLiam\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "email-3",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\nFrom: mia@example.com\nSubject: too late!\n\nThe headlamp was supposed to come before our hiking weekend. It came the Monday after. The trip is\nover, so I never even opened the box. I don't have the order number with me, sorry.\nA Maple gift card is fine.\nMia\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "email-4",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\nFrom: noah@example.com\nSubject: question about my sleeping bag\n\nHi! I love the sleeping bag from order A1004. How should I wash it, and does it have a warranty like\nthe tents do? I'm not sending anything back, just curious.\nNoah\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "note-1",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\n[handwritten note, typed up]\nHi Maple, the camping stove (order A10O6) came with a dead igniter, right out of the box.\nI paid fifty-nine. Please put it back on my card.\nLucas\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "note-2",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\n[handwritten note, typed up]\nYou sent me two LEFT boots!! Order A-1008. Never worn, obviously.\nOrdered Sept 9, 2026. One hundred eighteen dollars, back to my card please.\nElla\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "note-3",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\n[handwritten note, typed up]\nThe lamp. No good. Money back please.\nTheo\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "note-4",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\n[handwritten note, typed up]\nSleeping pad, order A1011. It's not the color I expected, more gray than green. I slept on it\none night at home. It was a present, so I don't know what it cost or when it was bought.\nA gift card would be great.\nNora\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "slip-1",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\nMAPLE & CO. RETURN SLIP (scanned)\nOrder no.: A1001\nDate of purchase: 08/30/2026\nItems:\n  1 x Trail tent for two   $249.00\nTotal: $249.00\nReason: [ ] arrived damaged  [ ] arrived late  [ ] wrong item  [x] changed my mind\nItem is: [x] unused  [ ] used  [ ] damaged\nRefund to: [x] same card  [ ] Maple gift card\nComment: We won a tent at work, so we don't need two.\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "slip-2",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\nMAPLE & CO. RETURN SLIP (scanned)\nOrder no.: A1009\nDate of purchase: 09/02/2026\nItems:\n  2 x Tent pegs (set)   $18.00 each\n  1 x Camping mug   $12.00\nTotal: $60.00\nReason: [ ] arrived damaged  [ ] arrived late  [ ] wrong item  [x] changed my mind\nItem is: [x] unused  [ ] used  [ ] damaged\nRefund to: [x] same card  [ ] Maple gift card\nComment: \n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "slip-3",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\nMAPLE & CO. RETURN SLIP (scanned)\nOrder no.: A1007\nDate of purchase: ________\nItems:\n  1 x Trail vest   $64.00\nTotal: $64.00\nReason: [ ] arrived damaged  [ ] arrived late  [ ] wrong item  [x] changed my mind\nItem is: [ ] unused  [ ] used  [x] damaged\nRefund to: [ ] same card  [ ] Maple gift card\nComment: The zipper was already broken when I took it out of the box.\n</form>"
+    }
+   ]
+  }
+ },
+ {
+  "custom_id": "slip-4",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "max_tokens": 2048,
+   "system": "You turn Maple & Co.'s return forms into data. Read the form and call exactly one tool, exactly once: record_return or record_question. Then reply only: done.\nWrite every value the same way:\n- order numbers: the letter A and four digits, like A1001\n- dates: YYYY-MM-DD (our forms write month/day/year); amounts: a number in US dollars\n- a value the form doesn't give is null, or unclear. Never guess one.\n\n<examples>\n<example>\n<form>[handwritten note] Order a 1099. Backpack's straps are a bit too short for me, barely used it. Eighty bucks, pls.</form>\n<record>order_id A1099, reason_code changed_mind, condition used, stated_total 80, purchased_on null, refund_to null</record>\n<why>It's the backpack they ordered and nothing is broken, so it isn't wrong_item or damaged. Barely used is still used.\nNo date and no refund method on the form, so both are null.</why>\n</example>\n<example>\n<form>RETURN SLIP (scanned) Order no.: A1098  Total: $40.00  Reason: [x] arrived late  Comment: It came on time, but the\ncup is cracked.</form>\n<record>reason_code unclear, conflict_detected true, condition damaged</record>\n<why>The box says late, the comment says it came on time and broken. Don't pick a side: a person decides.</why>\n</example>\n<example>\n<form>From: a customer. The tarp has a chemical smell that gives me headaches, so I'm returning it unopened.</form>\n<record>reason_code other, reason_detail \"smell gives them headaches\", condition unused, order_id null</record>\n<why>A clear reason, but none of our four: other plus a detail, not the nearest code.</why>\n</example>\n</examples>\n",
+   "tools": [
+    {
+     "name": "record_return",
+     "description": "Record one customer's return form. Use it when the customer wants to send something back or wants money back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The order number on the form; null if there is none"
+       },
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "quantity": {
+           "type": "integer"
+          },
+          "unit_price": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "The price of one, if the form says it"
+          }
+         },
+         "required": [
+          "name",
+          "quantity",
+          "unit_price"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "reason_code": {
+        "type": "string",
+        "enum": [
+         "damaged",
+         "late",
+         "wrong_item",
+         "changed_mind",
+         "other",
+         "unclear"
+        ],
+        "description": "other: a clear reason that isn't in the list; unclear: no reason, or two that disagree"
+       },
+       "reason_detail": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Only for other: the reason in a few words"
+       },
+       "reason_quote": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The exact words on the form that show the reason"
+       },
+       "condition": {
+        "type": "string",
+        "enum": [
+         "unused",
+         "used",
+         "damaged",
+         "unclear"
+        ]
+       },
+       "purchased_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The date of purchase; null if the form doesn't say it"
+       },
+       "refund_to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "original_payment",
+         "gift_card",
+         null
+        ]
+       },
+       "stated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The total the customer wrote, in US dollars"
+       },
+       "calculated_total": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quantity times unit price, added up; null if a price is missing"
+       },
+       "conflict_detected": {
+        "type": "boolean",
+        "description": "true if two parts of the form disagree"
+       },
+       "confidence": {
+        "type": "object",
+        "properties": {
+         "order_id": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "reason_code": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "condition": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "purchased_on": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "refund_to": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         },
+         "stated_total": {
+          "type": "number",
+          "description": "How sure you are of this field, from 0 to 1"
+         }
+        },
+        "required": [
+         "order_id",
+         "reason_code",
+         "condition",
+         "purchased_on",
+         "refund_to",
+         "stated_total"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "order_id",
+       "items",
+       "reason_code",
+       "reason_detail",
+       "reason_quote",
+       "condition",
+       "purchased_on",
+       "refund_to",
+       "stated_total",
+       "calculated_total",
+       "conflict_detected",
+       "confidence"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    },
+    {
+     "name": "record_question",
+     "description": "Record a customer's question. Use it when the customer isn't sending anything back.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "order_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "question": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "order_id",
+       "question"
+      ],
+      "additionalProperties": false
+     },
+     "strict": true
+    }
+   ],
+   "tool_choice": {
+    "type": "any"
+   },
+   "messages": [
+    {
+     "role": "user",
+     "content": "<form>\nMAPLE & CO. RETURN SLIP (scanned)\nOrder no.: A1010\nDate of purchase: 09/21/2026\nItems:\n  1 x Dry bag   $35.00\nTotal: $35.00\nReason: [ ] arrived damaged  [ ] arrived late  [ ] wrong item  [ ] changed my mind\nItem is: [ ] unused  [ ] used  [x] damaged\nRefund to: [ ] same card  [x] Maple gift card\nComment: Other reason: our dog chewed through the strap.\n</form>"
+    }
+   ]
+  }
+ }
+]

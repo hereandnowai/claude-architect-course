@@ -1,0 +1,394 @@
+Real output of every command in episode 7 (structured data extraction), in order. All runs: November 29, 2026.
+Machine: macOS, Apple M4 Max. Claude Code 2.1.332 on a Claude Max plan login (no API key), claude-agent-sdk 0.2.189, uv 0.11.12, Python 3.12.
+Every Claude run used the model claude-haiku-5-5 ("haiku") through the Agent SDK, in a clean environment (env -i + the plan login).
+One run per version: what happened to us, not statistics. Your numbers will differ a little.
+Nothing here was sent to the Message Batches API: that needs an API key. Every record: results/*.json.
+
+====================================================================================================
+Step 2 · save episode 6, and check that the project still runs (git: a practice copy of the project with two earlier commits)
+====================================================================================================
+$ git add -A
+$ git commit -m "CI review: rules, schema, script and git hook"
+[gift-cards 2d4ca04] CI review: rules, schema, script and git hook
+ 6 files changed, 285 insertions(+)
+ create mode 100755 .githooks/pre-push
+ create mode 100644 ci_review.py
+ create mode 100644 pr/gift-card-refunds.patch
+ create mode 100644 review/findings.schema.json
+$ git switch main
+Switched to branch 'main'
+$ git merge gift-cards
+Updating 2da7ae1..2d4ca04
+Fast-forward
+ .githooks/pre-push          |   4 ++
+ .gitignore                  |   4 ++
+ CLAUDE.md                   |  16 +++++
+ ci_review.py                |  94 +++++++++++++++++++++++++++++
+ maple_data.py               |  30 +++++----
+ maple_server.py             |  10 +--
+ maple_tools.py              |   4 +-
+ mcp_check.py                |   2 +
+ policies/refunds.md         |   1 +
+ pr/gift-card-refunds.patch  | 144 ++++++++++++++++++++++++++++++++++++++++++++
+ refund_check.py             |  43 +++++++++++++
+ review/findings.schema.json |  23 +++++++
+ 12 files changed, 358 insertions(+), 17 deletions(-)
+ create mode 100755 .githooks/pre-push
+ create mode 100644 ci_review.py
+ create mode 100644 pr/gift-card-refunds.patch
+ create mode 100644 refund_check.py
+ create mode 100644 review/findings.schema.json
+$ git status
+On branch main
+nothing to commit, working tree clean
+$ uv run mcp_check.py
+Tools: ['get_order', 'get_shipment', 'find_customer', 'issue_refund', 'hand_to_human']
+
+get_order {'order_id': 'A1001'}
+  isError: False
+  text: {"order_id": "A1001", "customer": "Emma", "items": ["Trail tent for two"], "total": 249.0, "status": "shipped", "arrives": "Friday", "tracking": "PP-4821"}
+
+get_shipment {'tracking_number': 'PP-4821'}
+  isError: False
+  text: {"tracking_number": "PP-4821", "carrier": "ParcelPost", "where": "Local depot", "arrives": "Friday"}
+
+get_order {'order_id': 'PP-4821'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "PP-4821 is not an order number. Order numbers look like A1001. Tracking numbers like PP-4821 go to get_shipment."}
+
+get_order {'order_id': 'A1099'}
+  isError: False
+  text: {"order_id": "A1099", "found": false}
+
+get_shipment {'tracking_number': 'PP-5150'}
+  isError: True
+  text: {"errorCategory": "transient", "isRetryable": true, "message": "The carrier's tracking system timed out. Please try again."}
+
+get_shipment {'tracking_number': 'PP-5150'}
+  isError: False
+  text: {"tracking_number": "PP-5150", "carrier": "ParcelPost", "where": "On the delivery van", "arrives": "Monday"}
+
+issue_refund {'order_id': 'A1003', 'amount': 120, 'reason_code': 'damaged', 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "business", "isRetryable": false, "message": "A refund can't be more than the order's total ($89.00). Tell the customer we can refund up to $89.00."}
+
+issue_refund {'order_id': 'A1003', 'amount': 0, 'reason_code': 'damaged', 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "A refund must be more than $0.00, and $0.00 is not. Ask the customer how much they expect back, or check the order's price with get_order."}
+
+issue_refund {'order_id': 'A1003', 'amount': -5, 'reason_code': 'damaged', 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "A refund must be more than $0.00, and $-5.00 is not. Ask the customer how much they expect back, or check the order's price with get_order."}
+
+issue_refund {'order_id': 'A1003', 'amount': 89, 'reason_code': 'because', 'reason': 'arrived torn'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "'because' is not a reason code. It must be one of: damaged, late, wrong_item, changed_mind. Ask the customer what went wrong."}
+
+issue_refund {'order_id': 'A1003', 'amount': 50, 'reason_code': 'changed_mind', 'reason': 'changed mind', 'to_gift_card': True}
+  isError: False
+  text: {"refund_id": "R-1", "order_id": "A1003", "amount": 55.0, "reason_code": "changed_mind", "status": "refund recorded"}
+
+hand_to_human {'customer_id': 'C-103', 'order_id': 'A1003', 'customer_wants': 'a refund', 'root_cause': 'arrived torn', 'amount': 89, 'already_done': 'looked up the order', 'recommended_action': 'refund $89.00', 'reason_code': 'because'}
+  isError: True
+  text: {"errorCategory": "validation", "isRetryable": false, "message": "'because' is not a reason code. It must be one of: damaged, late, wrong_item, changed_mind. Ask the customer what went wrong."}
+
+Resources: ['maple://policies']
+maple://policies/refunds: Items that arrive damaged get a full refund or a replacement. Ask for a photo.
+maple://policies/returns: Unused items can be returned within 45 days of delivery.
+maple://policies/shipping: Standard shipping takes 3 to 5 business days.
+maple://policies/warranty: Tents: 2 years on poles and seams.
+[exit 0]
+$ uv run guard_check.py
+PASS  $420.00 refund on A1002, reason code 'damaged', is denied
+PASS  $89.00 refund on A1001, reason code 'damaged', is allowed
+PASS  $89.00 refund on A1001, reason code 'changed_mind', is allowed
+PASS  $89.00 refund on A1001, reason code 'because', is denied
+PASS  $89.00 refund on A1001, reason code None, is denied
+[exit 0]
+$ uv run refund_check.py
+PASS  gift card, $50.00 of $89.00: 10% extra
+PASS  gift card, $120.00 of $89.00: refused
+PASS  server, $89.00 back to the card
+
+3 of 3 examples pass
+[exit 0]
+
+====================================================================================================
+Step 4 · one form, one tool, by hand (local model qwen3.5:4b in Ollama; one run)
+====================================================================================================
+$ uv run extract_by_hand.py
+stop_reason: tool_use
+record_return {
+  "order_id": "A1003",
+  "items": [
+    {
+      "name": "rain jacket",
+      "quantity": 1
+    }
+  ],
+  "reason_code": "damaged",
+  "condition": "used",
+  "purchased_on": "2026-09-14",
+  "refund_to": "original_payment",
+  "stated_total": 89
+}
+[exit 0]
+
+====================================================================================================
+Step 5 · twelve documents with the naive tool, tool_choice auto (the Agent SDK has no tool_choice setting)
+====================================================================================================
+$ uv run extract.py tool
+email-1  record_return   first try
+email-2  record_return   first try
+email-3  (no tool call)  first try
+         for a person: Claude wrote: I haven't recorded this return yet. The form is missing required details: the order number, the purchase date,…
+email-4  (no tool call)  first try
+         for a person: Claude wrote: This email is a product question, not a return request, so I didn't record a return form.…
+note-1   record_return   first try
+note-2   record_return   first try
+note-3   record_return   first try
+note-4   (no tool call)  first try
+         for a person: Claude wrote: I haven't recorded this return yet. The form doesn't say when the sleeping pad was bought or what it cost, and…
+slip-1   record_return   first try
+slip-2   record_return   first try
+slip-3   (no tool call)  first try
+         for a person: Claude wrote: I couldn't record this return. The form doesn't say how the refund should be paid: neither "same card" nor "Ma…
+slip-4   record_return   first try
+
+12 documents, 0 retried, 4 for a person. Model: claude-haiku-5-5. Saved: results/tool.json
+$ uv run score.py tool
+tool: 35 of 48 values are right
+The forms leave 9 values out. Filled in anyway: 9
+  placeholder email-2  purchased_on  'unknown'
+  MADE UP     email-2  refund_to     'original_payment'
+  placeholder note-1   purchased_on  'unknown'
+  placeholder note-3   order_id      'UNKNOWN'
+  MADE UP     note-3   reason_code   'damaged'
+  MADE UP     note-3   condition     'damaged'
+  placeholder note-3   purchased_on  'UNKNOWN'
+  MADE UP     note-3   refund_to     'original_payment'
+  placeholder note-3   stated_total  0
+  wrong       email-2  order_id      '1002', the form says 'A1002'
+  wrong       note-1   order_id      'A10O6', the form says 'A1006'
+  wrong       note-2   order_id      'A-1008', the form says 'A1008'
+  wrong       slip-4   reason_code   'damaged', the form says 'other'
+by document type: email 9/12 · note 9/18 · slip 17/18
+by field: order_id 4/8 · reason_code 6/8 · condition 7/8 · purchased_on 5/8 · refund_to 6/8 · stated_total 7/8
+
+====================================================================================================
+Step 6 · the same schema, every field required, as a JSON answer (output_format json_schema)
+====================================================================================================
+$ uv run extract.py json
+email-1  json            first try
+email-2  json            first try
+email-3  json            first try
+email-4  json            first try
+note-1   json            first try
+note-2   json            first try
+note-3   json            first try
+note-4   json            first try
+slip-1   json            first try
+slip-2   json            first try
+slip-3   json            first try
+slip-4   json            first try
+
+12 documents, 0 retried, 0 for a person. Model: claude-haiku-5-5. Saved: results/json.json
+$ uv run score.py json
+json: 44 of 66 values are right
+The forms leave 17 values out. Filled in anyway: 17
+  placeholder email-2  purchased_on  ''
+  MADE UP     email-2  refund_to     'original_payment'
+  placeholder email-3  order_id      ''
+  placeholder email-3  purchased_on  ''
+  placeholder email-3  stated_total  0
+  placeholder note-1   purchased_on  ''
+  placeholder note-3   order_id      ''
+  MADE UP     note-3   reason_code   'damaged'
+  MADE UP     note-3   condition     'damaged'
+  placeholder note-3   purchased_on  ''
+  MADE UP     note-3   refund_to     'original_payment'
+  placeholder note-3   stated_total  0
+  placeholder note-4   purchased_on  ''
+  placeholder note-4   stated_total  0
+  MADE UP     slip-3   reason_code   'changed_mind'
+  placeholder slip-3   purchased_on  ''
+  MADE UP     slip-3   refund_to     'original_payment'
+  wrong       email-2  order_id      '1002', the form says 'A1002'
+  wrong       email-2  condition     'used', the form says 'unused'
+  wrong       note-1   order_id      'A10O6', the form says 'A1006'
+  wrong       note-2   order_id      'A-1008', the form says 'A1008'
+  wrong       slip-4   reason_code   'damaged', the form says 'other'
+by document type: email 11/18 · note 13/24 · slip 20/24
+by field: order_id 6/11 · reason_code 8/11 · condition 9/11 · purchased_on 5/11 · refund_to 8/11 · stated_total 8/11
+
+From results/json.json, Noah's question (email-4) as a return:
+{"order_id": "A1004", "items": [], "reason_code": "changed_mind", "condition": "unused", "purchased_on": "UNKNOWN", "refund_to": "original_payment", "stated_total": 0}
+
+====================================================================================================
+Steps 8 and 10 · the honest schema (null, unclear, other), two tools, our checks and one retry
+====================================================================================================
+$ uv run extract.py honest
+email-1  record_return   first try
+email-2  record_return   retry: order_id '1002' is not an order number: the letter A and four digits, like A1001.
+         for a person: no order number on the form
+email-3  record_return   first try
+         for a person: no order number on the form
+email-4  record_question first try
+note-1   record_return   retry: order_id 'A10O6' is not an order number: the letter A and four digits, like A1001.
+note-2   record_return   retry: order_id 'A-1008' is not an order number: the letter A and four digits, like A1001.
+note-3   record_return   first try
+         for a person: no order number on the form
+note-4   record_return   first try
+slip-1   record_return   retry: reason_quote is not on the form word for word: copy it exactly.
+slip-2   record_return   retry: purchased_on '09/02/2026' is not a date like 2026-09-30.
+         for a person: the total says $60.00, the items add up to $48.00; $60.00 is more than the order cost ($48.00); two parts of the form disagree
+slip-3   record_return   first try
+         for a person: two parts of the form disagree
+slip-4   record_return   retry: purchased_on '09/21/2026' is not a date like 2026-09-30.
+
+12 documents, 6 retried, 5 for a person. Model: claude-haiku-5-5. Saved: results/honest.json
+$ uv run score.py honest
+honest: 61 of 66 values are right
+The forms leave 17 values out. Filled in anyway: 2
+  MADE UP     note-3   reason_code   'other'
+  MADE UP     slip-3   reason_code   'damaged'
+  wrong       email-2  order_id      None, the form says 'A1002'
+  wrong       email-2  reason_code   'other', the form says 'changed_mind'
+  wrong       note-4   reason_code   'other', the form says 'changed_mind'
+by document type: email 16/18 · note 22/24 · slip 23/24
+by field: order_id 10/11 · reason_code 7/11 · condition 11/11 · purchased_on 11/11 · refund_to 11/11 · stated_total 11/11
+
+From results/honest.json, email-2: first record {"order_id": "1002", "confidence.order_id": 0.95}
+  after the retry: {"order_id": null, "confidence.order_id": 0.2}
+From results/honest.json, note-1: first record {"order_id": "A10O6", "confidence.order_id": 0.95}
+  after the retry: {"order_id": "A1006", "confidence.order_id": 0.6}
+From results/honest.json, note-2: first record {"order_id": "A-1008", "confidence.order_id": 0.98}
+  after the retry: {"order_id": "A1008", "confidence.order_id": 0.9}
+
+====================================================================================================
+Step 9 · our own checks, no AI
+====================================================================================================
+$ uv run extraction_check.py
+PASS  a good record: nothing to fix, nobody to ask
+PASS  order number 1003: Claude can fix it
+PASS  date 09/14/2026: Claude can fix it
+PASS  a quote that isn't on the form: Claude can fix it
+PASS  a wrong sum: Claude can fix it
+PASS  no order number: no retry, a person
+PASS  the customer's total is wrong: no retry, a person
+[exit 0]
+
+====================================================================================================
+Step 11 · a retry can't find what isn't on the form
+====================================================================================================
+$ uv run ask_again.py
+First record:  order_id = None
+After a retry: order_id = None
+
+====================================================================================================
+Step 12 · + format rules
+====================================================================================================
+$ uv run extract.py rules
+email-1  record_return   first try
+email-2  record_return   first try
+email-3  record_return   first try
+         for a person: no order number on the form
+email-4  record_question first try
+note-1   record_return   retry: order_id 'A10O6' is not an order number: the letter A and four digits, like A1001.
+         for a person: no order number on the form
+note-2   record_return   first try
+note-3   record_return   first try
+         for a person: no order number on the form
+note-4   record_return   first try
+slip-1   record_return   first try
+slip-2   record_return   first try
+         for a person: the total says $60.00, the items add up to $48.00; $60.00 is more than the order cost ($48.00); two parts of the form disagree
+slip-3   record_return   retry: reason_quote is not on the form word for word: copy it exactly.
+         for a person: the reason is unclear; two parts of the form disagree
+slip-4   record_return   first try
+
+12 documents, 2 retried, 5 for a person. Model: claude-haiku-5-5. Saved: results/rules.json
+$ uv run score.py rules
+rules: 60 of 66 values are right
+The forms leave 17 values out. Filled in anyway: 1
+  MADE UP     note-3   reason_code   'other'
+  wrong       email-2  reason_code   'other', the form says 'changed_mind'
+  wrong       email-2  condition     'used', the form says 'unused'
+  wrong       note-1   order_id      None, the form says 'A1006'
+  wrong       note-1   condition     'unused', the form says 'damaged'
+  wrong       note-4   reason_code   'other', the form says 'changed_mind'
+by document type: email 16/18 · note 20/24 · slip 24/24
+by field: order_id 10/11 · reason_code 8/11 · condition 9/11 · purchased_on 11/11 · refund_to 11/11 · stated_total 11/11
+
+====================================================================================================
+Step 13 · + three few-shot examples
+====================================================================================================
+$ uv run extract.py examples
+email-1  record_return   first try
+email-2  record_return   first try
+email-3  record_return   first try
+         for a person: no order number on the form
+email-4  record_question first try
+note-1   record_return   retry: order_id 'A10O6' is not an order number: the letter A and four digits, like A1001.
+         for a person: no order number on the form
+note-2   record_return   first try
+note-3   record_return   first try
+         for a person: no order number on the form; the reason is unclear
+note-4   record_return   first try
+slip-1   record_return   first try
+slip-2   record_return   first try
+         for a person: the total says $60.00, the items add up to $48.00; $60.00 is more than the order cost ($48.00); two parts of the form disagree
+slip-3   record_return   retry: reason_quote is not on the form word for word: copy it exactly.
+         for a person: the reason is unclear; two parts of the form disagree
+slip-4   record_return   first try
+
+12 documents, 2 retried, 5 for a person. Model: claude-haiku-5-5. Saved: results/examples.json
+$ uv run score.py examples
+examples: 63 of 66 values are right
+The forms leave 17 values out. Filled in anyway: 0
+  wrong       email-2  reason_code   'other', the form says 'changed_mind'
+  wrong       note-1   order_id      None, the form says 'A1006'
+  wrong       note-4   reason_code   'other', the form says 'changed_mind'
+by document type: email 17/18 · note 22/24 · slip 24/24
+by field: order_id 10/11 · reason_code 9/11 · condition 11/11 · purchased_on 11/11 · refund_to 11/11 · stated_total 11/11
+
+From results/examples.json, note-1: first record {"order_id": "A10O6", "confidence.order_id": 0.5}
+  after the retry: {"order_id": null, "confidence.order_id": 0.3}
+
+====================================================================================================
+Step 14 · Message Batches: the requests are built and checked here, NOT SENT (needs an API key)
+====================================================================================================
+$ uv run batch_requests.py
+12 requests: email-1, email-2, email-3, email-4, note-1, note-2, note-3, note-4, slip-1, slip-2, slip-3, slip-4
+Nullable fields in the strict tools: 9 of 16 allowed
+Saved: results/batch_requests.json. NOT SENT: the Message Batches API needs an API key.
+
+Maple promises an answer within 30 hours. A batch may take up to 24 hours.
+  send a batch every 4 hours: worst case 28 hours, 2 hours to spare
+  send a batch every 6 hours: worst case 30 hours, 0 hours to spare
+  send a batch every 8 hours: worst case 32 hours, too late
+[exit 0]
+
+====================================================================================================
+Steps 15 and 16 · calibrate the threshold, route, audit (no AI)
+====================================================================================================
+$ uv run review_queue.py
+Threshold  values at or above it  wrong ones among them
+  0.00             66 of 66                3
+  0.50             62 of 66                2
+  0.70             62 of 66                2
+  0.80             59 of 66                0
+  0.90             54 of 66                0
+  0.95             38 of 66                0
+
+Threshold 0.8. Automatic: 4 returns (email-1, note-2, slip-1, slip-4)
+For a person: 7 returns
+  note-3   no order number on the form; the reason is unclear; reason_code is only 0.40 sure; condition is only 0.20 sure
+  slip-2   the total says $60.00, the items add up to $48.00; $60.00 is more than the order cost ($48.00); two parts of the form disagree
+  slip-3   the reason is unclear; two parts of the form disagree; reason_code is only 0.40 sure
+  email-2  reason_code is only 0.75 sure; condition is only 0.70 sure
+  note-1   no order number on the form; order_id is only 0.30 sure
+  email-3  no order number on the form
+  note-4   reason_code is only 0.70 sure
+A person also checks, from the automatic ones: email-1, note-2, slip-4
+[exit 0]
